@@ -56,6 +56,45 @@ levels, the 100% checklist and more.
 
 <p align="center"><img src="assets/screens/editor-overview.png" alt="The Overview of a save: Lucia and Jason with their strength, cardio and focus levels as rings and the cash they carry, and the BuckMe bank card" width="88%"></p>
 
+## iPhone and iPad with Shellix
+
+This fork runs Save Garage on an iPhone or iPad in Shellix, the Linux terminal app for iOS. You edit in
+Safari on the same device.
+
+**Install** (once). In Shellix, add this fork's package repository, then install:
+
+```sh
+wget -qO /etc/apk/keys/save-garage.rsa.pub https://jasjudge.github.io/shellix-repo/save-garage.rsa.pub
+echo https://jasjudge.github.io/shellix-repo >> /etc/apk/repositories
+apk update
+apk add save-garage
+```
+
+**Run** it:
+
+```sh
+save-garage
+```
+
+1. It asks for your PS5's IP address. To find it on the PS5, go to **Settings > Network > Connection Status > View
+   Connection Status**. Save Garage doesn't search the network for the PS5, because iOS doesn't let Shellix send or
+   receive broadcasts. It remembers the address and offers it again next time. You can also give it straight away:
+   `save-garage 192.168.1.50`.
+2. It checks that the PS5 answers. The first time, iOS asks whether Shellix may find devices on your local network:
+   allow it (**Settings > Privacy & Security > Local Network > Shellix**).
+3. It opens the ports the PS5 uses: TCP 1004 (commands), TCP 1005 (save data) and UDP 1006 (discovery), plus the editor
+   on 7283, and says if another program has one of them.
+4. It turns on Shellix's `keepalive` for an hour, so Save Garage keeps running while Safari is on screen. Use
+   `--keepalive SECONDS` for longer, or `--no-keepalive`.
+5. Open **http://127.0.0.1:7283** in Safari. Press Control-C in Shellix to stop Save Garage.
+
+Update it with `apk upgrade save-garage`. Run `save-garage --help` for every option.
+
+> [!NOTE]
+> The iPhone and iPad version isn't tested on a real PS5 yet. Pairing on iOS answers the PS5 by unicast, because the
+> PS5's search broadcast can't reach an iOS app. If pairing doesn't work, pair once from Save Garage on a computer.
+> Keep a copy of your save.
+
 ## Download
 
 Save Garage comes only from the official [Releases](https://github.com/NotHGM/save-garage/releases/latest) page or from

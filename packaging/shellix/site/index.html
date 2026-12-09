@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Save Garage for Shellix</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; background: #100f27; color: #f8f0e8; margin: 0 auto; max-width: 40em; padding: 2em 1.2em; }
+  pre { background: #1d1b3d; padding: 1em; border-radius: 8px; overflow-x: auto; }
+  a { color: #fd5d62; }
+</style>
+<h1>Save Garage for Shellix</h1>
+<p>This is the apk repository for Save Garage on iPhone and iPad, in the
+<a href="https://github.com/jasjudge/save-garage-ios">save-garage-ios</a> fork.
+This is a test build and isn't tested on a real PS5 yet: keep a copy of your save.</p>
+<p>Add it once in Shellix:</p>
+<pre>wget -qO /etc/apk/keys/save-garage.rsa.pub https://jasjudge.github.io/shellix-repo/save-garage.rsa.pub
+echo https://jasjudge.github.io/shellix-repo &gt;&gt; /etc/apk/repositories
+apk update</pre>
+<p>Then install it and start it:</p>
+<pre>apk add save-garage
+save-garage</pre>
+<p>Update it later with <code>apk upgrade save-garage</code>.</p>
+</html>

@@ -22,6 +22,37 @@ DESKTOP = FROZEN or os.environ.get('SAVEGARAGE_DESKTOP') == '1'
 ROOT = Path(getattr(sys, '_MEIPASS', None) or Path(__file__).resolve().parent.parent)
 VENDOR, UI = ROOT / 'vendor', ROOT / 'ui'
 MAC = sys.platform == 'darwin'
+
+
+def _shellix():
+    """Whether this is Shellix, the Linux terminal app for iPhone and iPad: /proc/ish exists, or the kernel release ends in
+    -shellix. SAVEGARAGE_SHELLIX=1 forces it (tests, or trying the Shellix behaviour elsewhere)."""
+    if os.environ.get('SAVEGARAGE_SHELLIX') == '1':
+        return True
+    try:
+        import platform
+        return os.path.exists('/proc/ish') or platform.release().endswith('-shellix')
+    except Exception:
+        return False
+
+
+# Shellix: iOS lets an app send and receive broadcasts only with Apple's multicast entitlement, which Shellix doesn't have.
+# So Save Garage never searches for the PS5 there: it uses the address the player typed (SAVEGARAGE_PS5_IP, which the
+# save-garage launcher asks for), binds its PS5 ports on the wildcard address as on macOS, and announces itself to the
+# PS5 by unicast for pairing and sending back.
+SHELLIX = _shellix()
+
+
+def _ps5_ip():
+    v = os.environ.get('SAVEGARAGE_PS5_IP', '').strip()
+    try:
+        ip = ipaddress.ip_address(v)
+    except ValueError:
+        return ''
+    return str(ip) if ip.version == 4 and not (ip.is_loopback or ip.is_unspecified or ip.is_multicast) else ''
+
+
+PS5_IP = _ps5_ip()
 # A packaged build runs from a read-only folder, so runtime data goes to the user's folder.
 if MAC:
     APP_SUPPORT = Path.home() / 'Library' / 'Application Support'
@@ -30,6 +61,8 @@ elif os.name == 'nt':
 else:
     APP_SUPPORT = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
 DATA = APP_SUPPORT / 'SaveGarage' if DESKTOP else ROOT / 'data'
+if os.environ.get('SAVEGARAGE_DATA'):            # an installed package (Shellix: apk add save-garage) keeps data in the user's folder
+    DATA = Path(os.environ['SAVEGARAGE_DATA']).expanduser()
 # GarlicTransfer (Electron) user-data folder, used to reuse a pairing it already made.
 if MAC:
     GT_DIR = Path.home() / 'Library' / 'Application Support' / 'garlic-transfer'
@@ -619,7 +652,8 @@ def load_signin():
 # layout only shows that one is out. The page's update prompt can install one version the user chooses
 # (/api/update/install) and skip one (skipVersion).
 UPDATER = updater.Updater(VERSION, updater.detect(ROOT, VERSION, DESKTOP), proxy=G.proxy,
-                          busy=lambda: JOB['status'] == 'running', auto=CFG.get('autoUpdate', True) is not False,
+                          busy=lambda: JOB['status'] == 'running',
+                          auto=CFG.get('autoUpdate', True) is not False and not SHELLIX,   # Shellix: apk upgrade updates it
                           skip=CFG.get('skipVersion'))
 RESTART = threading.Event()                                 # set by /api/update/restart: main() starts Save Garage again
 SRV = {'s': None}
@@ -1485,6 +1519,8 @@ def sweep(timeout=2.5):
 
 
 def discover():
+    if SHELLIX or PS5_IP:
+        return discover_direct()
     routes = [{'bind': '', 'target': '255.255.255.255'}]
     try:                                        # one broadcast per interface; the global broadcast often leaves through the wrong interface with VPNs or virtual adapters
         for ip, bc in local_ipv4s():
@@ -1510,6 +1546,48 @@ def discover():
     # drop transfer processes on this computer that pose as a console (hostId 02000000xxxx)
     return [{'host': c['host'], 'name': c['name'], 'hostId': c['hostId'], 'firmware': c['firmware']} for c in cons
             if c.get('hostId') and not c['hostId'].startswith('0200000000') and not c['host'].startswith('127.')]
+
+
+def discover_direct():
+    """No broadcast, no /24 sweep: ask the PS5 the player gave (SAVEGARAGE_PS5_IP), then the one used last, directly."""
+    hosts = [PS5_IP] if PS5_IP else []
+    try:
+        last = json.loads((DATA / 'last_console.json').read_text('utf-8'))['host']
+        if isinstance(last, str) and last and last not in hosts:
+            hosts.append(last)
+    except Exception:
+        pass
+    cons = []
+    for h in hosts:
+        try:
+            c = probe_host(h)
+        except Fail:
+            c = None
+        if c and c.get('hostId') and not c['hostId'].startswith('0200000000'):
+            cons.append({'host': c['host'], 'name': c['name'], 'hostId': c['hostId'], 'firmware': c['firmware']})
+    return cons
+
+
+def select_given_console():
+    """At start-up: make the PS5 the player typed into the launcher the console in use, so the page opens on it."""
+    if not PS5_IP:
+        return
+    try:
+        c = probe_host(PS5_IP)
+    except Exception as e:
+        log('the PS5 at %s did not answer: %r' % (PS5_IP, e))
+        print('The PS5 at %s did not answer yet. Turn it on (or out of rest mode), then press Find PS5 on the page.' % PS5_IP,
+              flush=True)
+        return
+    if not c:
+        print('The PS5 at %s did not answer yet. Turn it on (or out of rest mode), then press Find PS5 on the page.' % PS5_IP,
+              flush=True)
+        return
+    with LOCK:
+        if STATE.get('console'):
+            return
+    _select_console(c)
+    print('PS5 found: %s (%s)' % (c.get('name') or 'PS5', c['host']), flush=True)
 
 
 def probe_host(host):
@@ -1552,7 +1630,9 @@ def job_pair():
     opts = {'ps5Ip': c['host'], 'hostId': c['hostId'], 'systemVersion': c['firmware'], 'oracleHost': '127.0.0.1', 'oraclePort': relay().port,
             'prefixPath': str(prefix_path()), 'duration': 300}
     t0 = time.monotonic()
-    p = spawn(['poc.dt_pair', '-'], stdin_text=json.dumps(opts) + '\n')
+    # Shellix: the PS5's search broadcast never reaches an iOS app, so the pairing listener announces itself to the PS5
+    p = spawn(['poc.dt_pair', '-'], env={'DT_CONSOLE_IP': c['host'], 'DT_BIND_ANY': '1'} if SHELLIX else None,
+              stdin_text=json.dumps(opts) + '\n')
     stage('pair_waiting_console')
     ok = False
     for line in p.stdout:
@@ -4879,8 +4959,8 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
            'DT_UPLOAD_KIND': 'save', 'DT_LOG': str(up / 'dt-source.log'), 'DT_PAIRING_PREFIX': str(prefix_path()), 'DT_EXPECTED_HOST_ID': c['hostId'],
            'DT_AUTO_POWER': '1', 'DT_PORT': '1004', 'DT_DATA_PORT': '1005', 'DT_DISCOVERY_PORT': '1006', "DT_HOST_NAME": "Save Garage",
            'DT_ORACLE_HOST': '127.0.0.1', 'DT_ORACLE_PORT': str(relay().port), 'DT_SYSTEM_VERSION': c['firmware']}
-    if MAC:     # a Mac on Wi-Fi often misses the console's search broadcast, so the source announces itself
-        env['DT_CONSOLE_IP'] = c['host']
+    if MAC or SHELLIX:     # a Mac on Wi-Fi often misses the console's search broadcast, and an iPhone never gets it,
+        env['DT_CONSOLE_IP'] = c['host']     # so the source announces itself
     registry = account_registry(sess, user['id'])
     if registry:                # a PS5 that takes only accounts from Japan asks for one of them (issue #43)
         env['DT_USER_REGISTRY'] = str(registry)
@@ -7083,6 +7163,8 @@ def main():
         threading.Thread(target=lifeline_watch, daemon=True).start()
     elif DESKTOP and (MAC or os.name == 'nt'):     # desktop builds: quit when the page has been gone a while
         threading.Thread(target=idle_watch, daemon=True).start()
+    if PS5_IP:                                  # the launcher asked for the PS5's address: no search, go straight to it
+        threading.Thread(target=select_given_console, daemon=True).start()
     if open_ui:
         open_browser(url)
     UPDATER.start()

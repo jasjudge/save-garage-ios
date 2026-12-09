@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+# Save Garage - GNU GPL v3; see /usr/share/licenses/save-garage/LICENSE and NOTICE.
+"""save-garage: start Save Garage in Shellix (iPhone and iPad).
+
+Asks for the PS5's IP address (iOS doesn't let Shellix search the network for it), checks that the PS5 answers and
+that the ports Save Garage needs are free, keeps Shellix running in the background, then starts the editor on
+http://127.0.0.1:7283 for Safari.
+"""
+import ipaddress
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+APP = Path(os.environ.get('SAVEGARAGE_HOME', '/usr/share/save-garage'))
+DATA = Path(os.environ.get('SAVEGARAGE_DATA') or
+            Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'SaveGarage')
+SETTINGS = DATA / 'shellix.json'
+KEEPALIVE = Path('/proc/ish/keepalive')
+DEFAULT_KEEPALIVE = 3600            # seconds; `keepalive` in Shellix, build 817 and later on iOS 26 and later
+
+# The ports the PS5 uses to talk to Save Garage, and the editor's own. Data Transfer has fixed ports, so none can move.
+PS5_PORTS = (('TCP', 1004, 'PS5 commands (pairing and sending back)'),
+             ('TCP', 1005, 'PS5 save data (sending back)'),
+             ('UDP', 1006, 'PS5 discovery answers'))
+
+USAGE = """usage: save-garage [PS5-IP] [options]
+
+Starts Save Garage. It asks for your PS5's IP address, then opens the editor at
+http://127.0.0.1:7283 for Safari on this iPhone or iPad.
+
+  PS5-IP             the PS5's address, e.g. 192.168.1.50 (asked for if left out;
+                     the last one is offered again). On the PS5: Settings >
+                     Network > Connection Status > View Connection Status.
+  --port N           the editor's port (default 7283)
+  --keepalive SECS   keep Shellix running in the background this long (default 3600)
+  --no-keepalive     don't start keepalive
+  --skip-check       don't check that the PS5 answers before starting
+  -h, --help         show this"""
+
+
+def say(text=''):
+    print(text, flush=True)
+
+
+def load_settings():
+    try:
+        s = json.loads(SETTINGS.read_text('utf-8'))
+        return s if isinstance(s, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_settings(s):
+    try:
+        DATA.mkdir(parents=True, exist_ok=True)
+        SETTINGS.write_text(json.dumps(s, indent=2), 'utf-8')
+    except OSError as e:
+        say('Note: could not remember the PS5 address (%s).' % e)
+
+
+def valid_ip(text):
+    """The text as a PS5 address on the local network, or None."""
+    try:
+        ip = ipaddress.IPv4Address(text.strip())
+    except ValueError:
+        return None
+    if ip.is_loopback or ip.is_unspecified or ip.is_multicast or str(ip).endswith('.255'):
+        return None
+    return str(ip)
+
+
+def ask_ip(last):
+    if not sys.stdin.isatty() and not last:
+        raise SystemExit('Give the PS5\'s IP address: save-garage 192.168.1.50')
+    say('Find it on the PS5: Settings > Network > Connection Status > View Connection Status (IPv4 Address).')
+    while True:
+        try:
+            got = input('PS5 IP address%s: ' % (' [%s]' % last if last else '')).strip()
+        except EOFError:
+            got = ''
+        if not got and last:
+            return last
+        ip = valid_ip(got)
+        if ip:
+            return ip
+        say('That isn\'t an IP address like 192.168.1.50. Try again.')
+
+
+def probe(ip, timeout=3.0):
+    """Ask the PS5 at ip who it is, by unicast (no broadcast): its answer, or None."""
+    sys.path.insert(0, str(APP / 'vendor'))
+    try:
+        from poc.dt_discovery import discover
+        found = discover(ip, timeout)
+    except Exception:
+        return None
+    return found[0] if found else None
+
+
+def local_address_toward(ip):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect((ip, 1006))
+            return s.getsockname()[0]
+    except OSError:
+        return None
+
+
+def check_port(kind, port, host='0.0.0.0'):
+    """None if the port can be opened (it is closed again at once), else why not."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM if kind == 'TCP' else socket.SOCK_DGRAM)
+    try:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind((host, port))
+        if kind == 'TCP':
+            s.listen(1)
+        return None
+    except OSError as e:
+        return e.strerror or str(e)
+    finally:
+        s.close()
+
+
+def editor_running(port):
+    try:
+        with socket.create_connection(('127.0.0.1', port), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def keepalive(seconds):
+    """Start Shellix's keepalive (it keeps running while Safari is on screen). Whether it started."""
+    if not KEEPALIVE.exists():
+        return False
+    try:
+        KEEPALIVE.write_text(str(int(seconds)))
+        return True
+    except OSError:
+        return False
+
+
+def keepalive_stop():
+    try:
+        KEEPALIVE.write_text('stop')
+    except OSError:
+        pass
+
+
+def options(argv):
+    o = {'ip': None, 'port': 7283, 'keepalive': DEFAULT_KEEPALIVE, 'check': True}
+    args = list(argv)
+    while args:
+        a = args.pop(0)
+        if a in ('-h', '--help'):
+            say(USAGE)
+            raise SystemExit(0)
+        if a == '--no-keepalive':
+            o['keepalive'] = 0
+        elif a == '--skip-check':
+            o['check'] = False
+        elif a in ('--port', '--keepalive'):
+            if not args or not args[0].isdigit():
+                raise SystemExit('%s needs a number\n\n%s' % (a, USAGE))
+            o[a[2:]] = int(args.pop(0))
+        elif not a.startswith('-') and o['ip'] is None:
+            o['ip'] = valid_ip(a)
+            if not o['ip']:
+                raise SystemExit('%s isn\'t an IP address like 192.168.1.50' % a)
+        else:
+            raise SystemExit('unknown option %s\n\n%s' % (a, USAGE))
+    if not 1024 <= o['port'] <= 65535:
+        raise SystemExit('--port must be between 1024 and 65535')
+    return o
+
+
+def main():
+    o = options(sys.argv[1:])
+    if not (APP / 'engine' / 'main.py').is_file():
+        raise SystemExit('Save Garage isn\'t installed in %s. Run: apk add save-garage' % APP)
+    url = 'http://127.0.0.1:%d' % o['port']
+    if editor_running(o['port']):
+        say('Save Garage is already running. Open %s in Safari.' % url)
+        return 0
+
+    settings = load_settings()
+    say('Save Garage for iPhone and iPad (Shellix)')
+    say()
+    ip = o['ip'] or ask_ip(settings.get('ps5Ip'))
+    while o['check']:
+        say('Checking the PS5 at %s ...' % ip)
+        c = probe(ip)
+        if c:
+            say('Found %s (system software %s).' % (c.get('name') or 'PS5', c.get('firmware') or 'unknown'))
+            break
+        mine = local_address_toward(ip)
+        say('The PS5 at %s didn\'t answer.' % ip)
+        say('  - Is the PS5 on (not in rest mode) and on the same Wi-Fi as this %s?' % ('iPhone' if mine else 'device'))
+        if mine:
+            say('    This device is %s on that network.' % mine)
+        say('  - The first time, iOS asks whether Shellix may find devices on your local network: allow it.')
+        say('    (Settings > Privacy & Security > Local Network > Shellix)')
+        if not sys.stdin.isatty():
+            break
+        try:
+            again = input('Press Enter to try again, type another address, or type "go" to start anyway: ').strip()
+        except EOFError:
+            again = 'go'
+        if again.lower() == 'go':
+            break
+        if again:
+            ip = valid_ip(again) or ip
+    settings['ps5Ip'] = ip
+    save_settings(settings)
+
+    say()
+    say('Opening the ports Save Garage needs:')
+    blocked = []
+    for kind, port, what in PS5_PORTS:
+        why = check_port(kind, port)
+        say('  %s %-5d %s  %s' % (kind, port, 'ready ' if why is None else 'IN USE', what))
+        if why is not None:
+            blocked.append((kind, port, why))
+    why = check_port('TCP', o['port'], '127.0.0.1')
+    say('  TCP %-5d %s  the editor (Safari)' % (o['port'], 'ready ' if why is None else 'IN USE'))
+    if why is not None:
+        raise SystemExit('Port %d is in use. Close what uses it, or start with --port 7284.' % o['port'])
+    if blocked:
+        say()
+        say('Another program is using %s. Close it (or the other Save Garage), or pairing and sending back won\'t work.'
+            % ', '.join('%s %d' % (k, p) for k, p, _ in blocked))
+
+    kept = keepalive(o['keepalive']) if o['keepalive'] else False
+    say()
+    if kept:
+        say('Keepalive is on for %d minutes: Save Garage keeps running while you use Safari.' % (o['keepalive'] // 60))
+    elif o['keepalive']:
+        say('Keepalive isn\'t available in this Shellix: keep Shellix on screen (or side by side with Safari).')
+    say('Open %s in Safari. Press Control-C here to stop Save Garage.' % url)
+    say()
+
+    DATA.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, SAVEGARAGE_PS5_IP=ip, SAVEGARAGE_DATA=str(DATA), SAVEGARAGE_SHELLIX='1',
+               SAVEGARAGE_NO_BROWSER='1', SAVEGARAGE_PORT=str(o['port']))
+    env.pop('SAVEGARAGE_HOST', None)                # the editor is for this device only
+    p = subprocess.Popen([sys.executable, '-u', str(APP / 'engine' / 'main.py'), '--no-browser'], cwd=str(DATA), env=env)
+
+    def stop(signum, frame):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):  # Control-C, or Shellix closing: stop it all
+        signal.signal(sig, stop)
+    try:
+        return p.wait()
+    except KeyboardInterrupt:
+        p.terminate()
+        try:
+            return p.wait(timeout=10)
+        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+            p.kill()
+            return 130
+    finally:
+        if kept:
+            keepalive_stop()
+        say('Save Garage stopped.')
+
+
+if __name__ == '__main__':
+    sys.exit(main())

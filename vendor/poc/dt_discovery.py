@@ -34,7 +34,12 @@ def discover_routes(routes, timeout, port=1006):
         for bind, target in routes:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
-                sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                try:
+                    # iOS (Shellix) may refuse broadcast to an app without Apple's multicast entitlement; a probe of
+                    # one PS5 is unicast and doesn't need it
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                except OSError:
+                    pass
                 # Windows surfaces an ICMP "port unreachable" from an earlier broadcast as a ConnectionResetError
                 # (WinError 10054) on a later recvfrom, which would crash discovery. Turn that off so a stray ICMP
                 # reply (a device on the LAN that isn't a PS5) can't kill the search.

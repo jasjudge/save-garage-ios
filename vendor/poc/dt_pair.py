@@ -16,6 +16,7 @@ import socket
 import struct
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -74,6 +75,41 @@ def discovery_reply(command, bind_ip, system_version, command_port):
         address = ipaddress.IPv6Address(f"::ffff:{bind_ip}").packed.hex().encode("ascii")
         return common + b"host-network:0\n" + b"host-address:" + address + b"\n"
     return None
+
+
+def bind_any():
+    """Whether the PS5 ports go on the wildcard address: macOS and iOS (Shellix, DT_BIND_ANY=1) let a normal app bind
+    ports below 1024 only there. The accept loop drops peers that aren't the selected PS5."""
+    return sys.platform == "darwin" or os.environ.get("DT_BIND_ANY") == "1" or os.path.exists("/proc/ish")
+
+
+def announce(sock, console_ip, system_version, command_port, stop, last_search):
+    """Answer the PS5 without waiting for its search, as dt_source.advertise() does for a send-back.
+
+    An iOS app (Shellix) never receives the PS5's search broadcast, and the PS5 lists only a host whose answers keep
+    coming. Once a search has shown the PS5's port, repeat the answer to it every second; before that, send it to every
+    port the PS5 could be searching from, every other second.
+    """
+    response = discovery_reply(b"SRCH", "0.0.0.0", system_version, command_port)
+    rounds = 0
+    while not stop.wait(1.0):
+        address, seen = last_search
+        try:
+            if address and time.monotonic() - seen < 60:
+                sock.sendto(response, address)
+                continue
+            rounds += 1
+            if rounds % 2:
+                continue
+            for port in range(49152, 65536):
+                if stop.is_set():
+                    return
+                sock.sendto(response, (console_ip, port))
+                if port % 512 == 0:
+                    time.sleep(0.002)
+        except OSError as exc:
+            if rounds % 30 == 1:
+                emit("status", message=f"announce: {type(exc).__name__}")
 
 
 def derive_receive_key(oracle_host, oracle_port, client_value, server_value, deadline):
@@ -188,9 +224,14 @@ def pair(options, discovery_port=1006, command_port=1004, bind_ip=None):
         discovery.bind(("0.0.0.0", discovery_port))
         # macOS lets a normal user bind ports below 1024 only on the wildcard
         # address. The accept loop below already drops non-PS5 peers.
-        command.bind(("0.0.0.0" if sys.platform == "darwin" else bind_ip, command_port))
+        command.bind(("0.0.0.0" if bind_any() else bind_ip, command_port))
         command.listen(1)
         drop_privileges_from_environment()
+        stop, last_search = threading.Event(), [None, 0.0]
+        if os.environ.get("DT_CONSOLE_IP") == ps5_ip:
+            # the PS5's search broadcast may never arrive (always on iOS): announce this listener to it by unicast
+            threading.Thread(target=announce, args=(discovery, ps5_ip, system_version, command_port, stop, last_search),
+                             daemon=True).start()
         emit("status", message="Pairing listener ready. Select Save Garage Pairing on the PS5.")
         searched = False
         while True:
@@ -205,7 +246,10 @@ def pair(options, discovery_port=1006, command_port=1004, bind_ip=None):
                     packet, address = discovery.recvfrom(4096)
                     if address[0] != ps5_ip:
                         continue
-                    reply = discovery_reply(packet.split(b" ", 1)[0], bind_ip, system_version, command_port)
+                    command_word = packet.split(b" ", 1)[0]
+                    if command_word == b"SRCH":
+                        last_search[:] = [address, time.monotonic()]
+                    reply = discovery_reply(command_word, bind_ip, system_version, command_port)
                     if reply is not None:
                         discovery.sendto(reply, address)
                         if not searched:
@@ -223,8 +267,10 @@ def pair(options, discovery_port=1006, command_port=1004, bind_ip=None):
                     if observed_host_id != bytes.fromhex(host_id):
                         raise ValueError("Data Transfer request did not match the selected console")
                     save_prefix(prefix, destination)
+                    stop.set()
                     emit("paired")
                     return
+    stop.set()
     raise TimeoutError("pairing timed out before the PS5 request arrived; "
                        + ("the PS5's search reached this computer" if searched
                           else "no search from the PS5 reached this computer"))
