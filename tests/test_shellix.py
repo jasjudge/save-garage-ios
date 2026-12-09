@@ -229,19 +229,5 @@ class Launcher(unittest.TestCase):
             self.assertEqual(self.L.load_settings(), {'ps5Ip': '192.168.1.50'})
 
 
-class Package(unittest.TestCase):
-    def test_apkbuild_version_matches(self):
-        apkbuild = (ROOT / 'packaging' / 'shellix' / 'APKBUILD').read_text('utf-8')
-        pkgver = next(line.split('=', 1)[1] for line in apkbuild.splitlines() if line.startswith('pkgver='))
-        self.assertEqual(pkgver, app.VERSION)
-        for dep in ('python3', 'py3-cryptography', 'py3-psutil', 'curl'):
-            self.assertIn(dep, apkbuild)
-
-    def test_public_key_is_a_public_key(self):
-        key = (ROOT / 'packaging' / 'shellix' / 'keys' / 'save-garage.rsa.pub').read_text('ascii')
-        self.assertTrue(key.startswith('-----BEGIN PUBLIC KEY-----'))
-        self.assertNotIn('PRIVATE', key)
-
-
 if __name__ == '__main__':
     unittest.main()

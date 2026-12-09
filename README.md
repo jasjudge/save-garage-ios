@@ -61,10 +61,10 @@ levels, the 100% checklist and more.
 This fork runs Save Garage on an iPhone or iPad in Shellix, the Linux terminal app for iOS. You edit in
 Safari on the same device.
 
-**Install** (once). In Shellix, add this fork's package repository, then install:
+**Install** (once). In Shellix, add the [shellix-repo](https://github.com/jasjudge/shellix-repo) package repository, then install:
 
 ```sh
-wget -qO /etc/apk/keys/save-garage.rsa.pub https://jasjudge.github.io/shellix-repo/save-garage.rsa.pub
+wget -qO /etc/apk/keys/shellix-repo.rsa.pub https://jasjudge.github.io/shellix-repo/shellix-repo.rsa.pub
 echo https://jasjudge.github.io/shellix-repo >> /etc/apk/repositories
 apk update
 apk add save-garage

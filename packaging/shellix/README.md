@@ -1,15 +1,12 @@
-# Shellix package
+# Shellix
 
-This folder makes the `save-garage` apk for Shellix (Alpine Linux on iPhone and iPad), and the package repository users
-add with `apk`.
+`save-garage` is the launcher for Shellix (Alpine Linux on iPhone and iPad), installed as `/usr/bin/save-garage`. It
+asks for the PS5's IP address, checks that the PS5 answers and that the ports are free, turns on keepalive, and starts
+`engine/main.py` from `/usr/share/save-garage`.
 
-| File | What it is |
-| --- | --- |
-| `save-garage` | The launcher, installed as `/usr/bin/save-garage`. It asks for the PS5's IP, checks the PS5 and the ports, turns on keepalive, and starts `engine/main.py`. |
-| `APKBUILD` | The package. It's noarch: Python only, with `python3 py3-cryptography py3-psutil curl` from Alpine. `pkgver` must match `VERSION` in `engine/app.py`. |
-| `build-repo.sh` | Builds and signs the apk, and lays out the repository in `dist/repo` (`aarch64/`, `x86_64/`, `armv7/`). |
-| `keys/save-garage.rsa.pub` | The public key users install in `/etc/apk/keys`. |
-| `site/index.html` | The repository's landing page. |
+The package is built and published by [jasjudge/shellix-repo](https://github.com/jasjudge/shellix-repo)
+(`packages/save-garage/APKBUILD`). That file pins the commit of this repo it builds, so to release a change, update
+`_commit` there, and `pkgver` when `VERSION` in `engine/app.py` changes.
 
 ## What's different on Shellix
 
@@ -22,21 +19,9 @@ The engine turns this on when `/proc/ish` exists, or when `SAVEGARAGE_SHELLIX=1`
 - Data goes in `SAVEGARAGE_DATA`, which is `~/.local/share/SaveGarage`.
 - There are no automatic update checks, because `apk upgrade` updates it.
 
-## Publishing
-
-The package repository is a separate repo, [jasjudge/shellix-repo](https://github.com/jasjudge/shellix-repo). Its
-workflow checks out this repo, runs `build-repo.sh` and publishes `dist/repo` on its GitHub Pages
-(https://jasjudge.github.io/shellix-repo). It signs with its secret `SG_APK_PRIVKEY`, the private key for
-`keys/save-garage.rsa.pub`.
-
-For a new version, change `pkgver` (and reset `pkgrel=0`) along with `VERSION` in `engine/app.py`. For a change to the
-package alone, raise `pkgrel`.
-
-To build by hand with Docker:
+## Running it from a checkout
 
 ```sh
-v=$(sed -n 's/^pkgver=//p' packaging/shellix/APKBUILD)
-mkdir -p dist && git archive --prefix="save-garage-$v/" -o "dist/save-garage-$v.tar.gz" HEAD
-docker run --rm -v "$PWD:/src" -w /src -e SG_APK_PRIVKEY="$(cat path/to/save-garage.rsa)" alpine:3.25 \
-    sh packaging/shellix/build-repo.sh
+apk add python3 py3-cryptography py3-psutil curl
+SAVEGARAGE_HOME="$PWD" python3 packaging/shellix/save-garage
 ```
