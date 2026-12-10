@@ -855,10 +855,6 @@ SAVEGARAGE_HOME=$PWD python3 packaging/shellix/save-garage-ios
 For development and tests only, the environment variable `SAVEGARAGE_DEV_WORKER_KEY` gives Save Garage a GarlicSaves
 worker key to use in place of the sign-in.
 
-The package is built by [shellix-repo](https://github.com/jasjudge/shellix-repo) from
-`packages/save-garage-ios/APKBUILD`, which takes a fixed commit of this repository, and signed with the shellix-repo key;
-[packaging/shellix](packaging/shellix) has the launcher. The tests run with `python3 -m pytest tests` on a computer.
-
 ## Related
 
 - [savegarage.dev](https://savegarage.dev): the website of the official Save Garage (for computers), with the [step-by-step guide](https://savegarage.dev/guide),
