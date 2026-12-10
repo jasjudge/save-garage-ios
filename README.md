@@ -3,28 +3,20 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/NotHGM/save-garage/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/NotHGM/save-garage?style=flat-square&labelColor=302b50&color=fa2889"></a>
-  <a href="https://savegarage.dev/download"><img alt="Downloads" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fsavegarage.dev%2Fapi%2Fstats&query=%24.downloads&label=downloads&style=flat-square&labelColor=302b50&color=fd5d62"></a>
-  <a href="https://github.com/NotHGM/save-garage"><img alt="GitHub stars" src="https://img.shields.io/github/stars/NotHGM/save-garage?style=flat-square&labelColor=302b50&color=ff943c"></a>
+  <a href="https://github.com/jasjudge/save-garage-ios/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/jasjudge/save-garage-ios?style=flat-square&labelColor=302b50&color=fa2889"></a>
+  <a href="https://github.com/jasjudge/save-garage-ios/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/jasjudge/save-garage-ios/total?style=flat-square&labelColor=302b50&color=fd5d62"></a>
+  <a href="https://github.com/jasjudge/save-garage-ios"><img alt="GitHub stars" src="https://img.shields.io/github/stars/jasjudge/save-garage-ios?style=flat-square&labelColor=302b50&color=ff943c"></a>
   <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-7d2569?style=flat-square&labelColor=302b50"></a>
   <br>
-  <a href="#other-platforms-experimental"><img alt="Platforms: PS5, and Xbox, VIctory and Whiplash (experimental)" src="https://img.shields.io/badge/platforms-PS5%20%7C%20Xbox%20%C2%B7%20VIctory%20%C2%B7%20Whiplash%20%28experimental%29-7d2569?style=flat-square&labelColor=302b50"></a>
-  <a href="https://savegarage.dev"><img alt="Website: savegarage.dev" src="https://img.shields.io/badge/website-savegarage.dev-fa2889?style=flat-square&labelColor=302b50"></a>
-  <a href="https://savegarage.dev/support"><img alt="Support: leave a tip" src="https://img.shields.io/badge/support-leave%20a%20tip-fd5d62?style=flat-square&labelColor=302b50"></a>
-  <a href="https://discord.gg/savegarage"><img alt="Discord: join the community" src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=flat-square&labelColor=302b50&logo=discord&logoColor=white"></a>
+  <a href="#iphone-and-ipad-with-shellix"><img alt="Platform: iPhone and iPad (Shellix), for PS5" src="https://img.shields.io/badge/platform-iPhone%20%26%20iPad%20%28Shellix%29%20%C2%B7%20PS5-7d2569?style=flat-square&labelColor=302b50"></a>
+  <a href="https://jasjudge.github.io/shellix-repo"><img alt="Packages: shellix-repo" src="https://img.shields.io/badge/packages-shellix--repo-fa2889?style=flat-square&labelColor=302b50"></a>
 </p>
 
 <p align="center">
-  <a href="https://savegarage.dev/download"><b>Download</b></a> &nbsp;·&nbsp;
-  <a href="https://savegarage.dev/guides"><b>Guides</b></a> &nbsp;·&nbsp;
-  <a href="https://savegarage.dev/faq"><b>FAQ</b></a> &nbsp;·&nbsp;
-  <a href="https://savegarage.dev/support"><b>Support</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/NotHGM/save-garage/issues/new/choose"><b>Report a problem</b></a>
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/savegarage"><b>Join the official Save Garage Discord</b></a> &nbsp;—&nbsp; ask for help, share
-  saves and findings, and hear about new releases first.
+  <a href="#iphone-and-ipad-with-shellix"><b>Install</b></a> &nbsp;·&nbsp;
+  <a href="#how-to-use-it"><b>How to use it</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/jasjudge/save-garage-ios/releases"><b>Releases</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/jasjudge/save-garage-ios/issues/new/choose"><b>Report a problem</b></a>
 </p>
 
 > [!IMPORTANT]
@@ -34,6 +26,10 @@
 > [iPhone and iPad with Shellix](#iphone-and-ipad-with-shellix) to get started. It's a fork of
 > [NotHGM/save-garage](https://github.com/NotHGM/save-garage), not made or checked by NotHGM: ask about the iOS version
 > here, not upstream.
+>
+> This is a modified version of Save Garage, not the official one.
+>
+> Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 
 Save Garage is a free, open-source editor for **GTA VI story-mode saves**: money, ammo, consumables and guns, stats,
 levels, the 100% checklist and more.
@@ -75,22 +71,36 @@ app for iOS. You edit in Safari on the same device, or in a browser on another d
 2. **Add the shellix-repo package repository** to Shellix. You only do this once: open
    **[jasjudge.github.io/shellix-repo](https://jasjudge.github.io/shellix-repo)** on your iPhone or iPad and follow the
    steps there.
-3. **Install Save Garage** in Shellix:
+3. **Install Save Garage iOS** in Shellix:
 
    ```sh
-   apk add save-garage
+   apk add save-garage-ios
    ```
+
+**Or download it manually**, without adding shellix-repo: each
+[release](https://github.com/jasjudge/save-garage-ios/releases) has a zip with Save Garage and every package it needs
+that Shellix doesn't have to start with. In Shellix:
+
+```sh
+wget https://github.com/jasjudge/save-garage-ios/releases/download/v1.56.0-r0/save-garage-ios-1.56.0-r0-shellix-aarch64.zip
+unzip save-garage-ios-1.56.0-r0-shellix-aarch64.zip
+cd save-garage-ios-1.56.0-r0-shellix-aarch64
+cp shellix-repo.rsa.pub /etc/apk/keys/
+apk add ./*.apk
+```
+
+Installed this way, it doesn't update with `apk upgrade`.
 
 ### Run
 
 ```sh
-save-garage
+save-garage-ios
 ```
 
 1. It asks for your PS5's IP address. To find it on the PS5, go to **Settings > Network > Connection Status > View
    Connection Status**. Save Garage doesn't search the network for the PS5, because iOS doesn't let Shellix send or
    receive broadcasts. It remembers the address and offers it again next time. You can also give it straight away:
-   `save-garage 192.168.1.50`.
+   `save-garage-ios 192.168.1.50`.
 2. It checks that the PS5 answers. The first time, iOS asks whether Shellix may find devices on your local network:
    allow it (**Settings > Privacy & Security > Local Network > Shellix**).
 3. It opens the ports the PS5 uses: TCP 1004 (commands), TCP 1005 (save data) and UDP 1006 (discovery), plus the editor
@@ -99,25 +109,17 @@ save-garage
    `--keepalive SECONDS` for longer, or `--no-keepalive`.
 5. Open **http://127.0.0.1:7283** in Safari, or any browser on the iPhone. It also shows the iPhone's Wi-Fi address,
    like `http://192.168.1.23:7283`, for a browser on another device on the same Wi-Fi. Anyone on that Wi-Fi can open it
-   while it runs, so use `save-garage --local-only` on shared Wi-Fi. Press Control-C in Shellix to stop Save Garage.
+   while it runs, so use `save-garage-ios --local-only` on shared Wi-Fi. Press Control-C in Shellix to stop it.
 
-Update it with `apk upgrade save-garage`. Run `save-garage --help` for every option.
+Update it with `apk upgrade save-garage-ios`. Run `save-garage-ios --help` for every option.
+
+Installed it before December 10, 2026, when the package was called `save-garage`? Run `apk add save-garage-ios`: it
+replaces the old package, and keeps your pairing and saves.
 
 > [!NOTE]
 > Tested on a real PS5 from an iPhone: pairing, downloading saves, a Garage edit and sending the save back all worked,
 > and the edited save loads in the game. Pairing on iOS answers the PS5 by unicast, because the PS5's search broadcast
 > can't reach an iOS app. As with every edit, keep a copy of your save.
-
-## Download
-
-Save Garage comes only from the official [Releases](https://github.com/NotHGM/save-garage/releases/latest) page or from
-**[savegarage.dev/download](https://savegarage.dev/download)**. Run it on your own Windows, macOS or Linux computer in
-one of two ways: **in your web browser** (the web-based downloads, for all three) or as a **desktop app** in its own
-window (an installer for Windows 10 and 11, and a .dmg for macOS, notarised by Apple).
-
-New here? Read [Before you start](#before-you-start), then follow [How to use it](#how-to-use-it) or the illustrated
-[guide on savegarage.dev](https://savegarage.dev/guide). Start small: change a little, send it back and check it loads
-before you change more.
 
 ## What's new in 1.51.0
 
@@ -150,13 +152,6 @@ isn't marked as tested on a PS5 is experimental: keep a copy of your save. The f
 </table>
 
 <p align="center"><img src="assets/screens/send-back-progress.gif" alt="A send-back's progress on the Send step: Preparing the transfer, Waiting for Data Transfer on the PS5 with the reminder not to press the PS5's power button, PS5 connected, Sending your save file 1, 2 and 3 of 3, then Your save is back on the PS5" width="80%"><br><b>Send-back progress</b>, from preparing the transfer to "Your save is back on the PS5", shown with a sample send-back.</p>
-
-## Support Save Garage
-
-Save Garage is free and made in spare time. Tips keep it going: fixes after GTA VI updates, new features and testing on
-a PS5. If it has saved you some time, you can leave a tip on **[savegarage.dev/support](https://savegarage.dev/support)**,
-or with the **Support** button next to Help in the app. Tips are optional and unlock nothing: every feature is in the
-free download, for everyone.
 
 ## See it in action
 
@@ -209,7 +204,7 @@ the compendium, and unlocked every outfit for both characters. Click any shot to
 
 ## Contents
 
-- **Using it:** [Download](#download) · [What's new in 1.51.0](#whats-new-in-1510) · [What you can change](#what-you-can-change) ·
+- **Using it:** [iPhone and iPad with Shellix](#iphone-and-ipad-with-shellix) · [What's new in 1.51.0](#whats-new-in-1510) · [What you can change](#what-you-can-change) ·
   [Vehicles](#vehicles) · [Other platforms](#other-platforms-experimental) · [Before you start](#before-you-start) ·
   [How to use it](#how-to-use-it)
 - **Privacy and updates:** [Safety and security](#safety-and-security) · [What leaves your computer](#what-leaves-your-computer) ·
@@ -217,7 +212,7 @@ the compendium, and unlocked every outfit for both characters. Click any shot to
   [Updates](#updates)
 - **Help:** [Good to know](#good-to-know) · [Troubleshooting](#troubleshooting) · [Linux notes](#linux-notes) ·
   [Run from source](#run-from-source)
-- **Project:** [Related](#related) · [Community](#community) · [Support, contributing and citing](#support-contributing-and-citing) ·
+- **Project:** [Related](#related) · [Contributing and citing](#contributing-and-citing) ·
   [Credits and licence](#credits-and-licence)
 
 ## What you can change
@@ -621,7 +616,7 @@ you can switch it off). Nothing else about you or your saves is uploaded. The fu
 **Nothing is for sale and nothing is locked.** Every feature is in the free download, and tips unlock nothing. Anyone
 selling Save Garage, a "pro" or "premium" version, or a save "with features", is not NotHGM. If something claims to be
 Save Garage and asks for a login or a command, don't run it, and if you already did, run a malware scan and change the
-passwords you used. Report fakes on the [Discord](https://discord.gg/savegarage) or by
+passwords you used. Report fakes by
 [opening an issue](https://github.com/NotHGM/save-garage/issues).
 
 ## What leaves your computer
@@ -1079,16 +1074,9 @@ signs `SHA256SUMS.txt` with the release key and checks the signature the way the
   vehicles, missions, save keys) with the evidence for each, plus 2.41 million GTA VI hashes from the community's name
   lists, as searchable text tables.
 
-## Community
+## Contributing and citing
 
-Save Garage has an official Discord: a place to ask for help, share saves and findings, and hear about new releases.
-Everyone's welcome — **[discord.gg/savegarage](https://discord.gg/savegarage)**.
-
-## Support, contributing and citing
-
-- **Tips:** Save Garage is free and stays free. If it saved you hours, you can support its development with a tip on
-  [savegarage.dev/support](https://savegarage.dev/support).
-- **Problems and ideas:** open an [issue](https://github.com/NotHGM/save-garage/issues/new/choose); the form asks for what helps. Never attach a save
+- **Problems and ideas:** open an [issue](https://github.com/jasjudge/save-garage-ios/issues/new/choose); the form asks for what helps. Never attach a save
   file: it contains your PlayStation account ID. Security or privacy problems go privately, as
   [SECURITY.md](SECURITY.md) explains.
 - **Pull requests:** one small topic each, story mode only, with the full test results, a console test (or a plain

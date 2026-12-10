@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-# Save Garage - GNU GPL v3; see /usr/share/licenses/save-garage/LICENSE and NOTICE.
-"""save-garage: start Save Garage in Shellix (iPhone and iPad).
+# Save Garage iOS - GNU GPL v3; see /usr/share/licenses/save-garage-ios/LICENSE and NOTICE.
+# A modified version of Save Garage, not the official one.
+# Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+"""save-garage-ios: start Save Garage iOS in Shellix (iPhone and iPad).
 
 Asks for the PS5's IP address (iOS doesn't let Shellix search the network for it), checks that the PS5 answers and
-that the ports Save Garage needs are free, keeps Shellix running in the background, then starts the editor on
+that the ports it needs are free, keeps Shellix running in the background, then starts the editor on
 http://127.0.0.1:7283 for Safari, and on the device's Wi-Fi address for a browser on another device (--local-only: not).
 """
 import ipaddress
@@ -16,21 +18,22 @@ import sys
 import time
 from pathlib import Path
 
-APP = Path(os.environ.get('SAVEGARAGE_HOME', '/usr/share/save-garage'))
-DATA = Path(os.environ.get('SAVEGARAGE_DATA') or
-            Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'SaveGarage')
+APP = Path(os.environ.get('SAVEGARAGE_HOME', '/usr/share/save-garage-ios'))
+SHARE = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
+DATA = Path(os.environ.get('SAVEGARAGE_DATA') or SHARE / 'save-garage-ios')
+OLD_DATA = SHARE / 'SaveGarage'      # where the package called save-garage (1.56.0-r0 and r1) kept its data
 SETTINGS = DATA / 'shellix.json'
 KEEPALIVE = Path('/proc/ish/keepalive')
 DEFAULT_KEEPALIVE = 3600            # seconds; `keepalive` in Shellix, build 817 and later on iOS 26 and later
 
-# The ports the PS5 uses to talk to Save Garage, and the editor's own. Data Transfer has fixed ports, so none can move.
+# The ports the PS5 uses to talk to Save Garage iOS, and the editor's own. Data Transfer has fixed ports, so none can move.
 PS5_PORTS = (('TCP', 1004, 'PS5 commands (pairing and sending back)'),
              ('TCP', 1005, 'PS5 save data (sending back)'),
              ('UDP', 1006, 'PS5 discovery answers'))
 
-USAGE = """usage: save-garage [PS5-IP] [options]
+USAGE = """usage: save-garage-ios [PS5-IP] [options]
 
-Starts Save Garage. It asks for your PS5's IP address, then opens the editor at
+Starts Save Garage iOS. It asks for your PS5's IP address, then opens the editor at
 http://127.0.0.1:7283 for Safari on this iPhone or iPad.
 
   PS5-IP             the PS5's address, e.g. 192.168.1.50 (asked for if left out;
@@ -47,6 +50,19 @@ http://127.0.0.1:7283 for Safari on this iPhone or iPad.
 
 def say(text=''):
     print(text, flush=True)
+
+
+def move_old_data():
+    """The package was called save-garage until 1.56.0-r1 and kept its data (pairings, saves, backups, settings) in
+    ~/.local/share/SaveGarage. Move it to the new folder the first time, so nobody has to pair again."""
+    if os.environ.get('SAVEGARAGE_DATA') or DATA.exists() or not OLD_DATA.is_dir():
+        return
+    try:
+        DATA.parent.mkdir(parents=True, exist_ok=True)
+        OLD_DATA.rename(DATA)
+        say('Moved your Save Garage data from %s to %s.' % (OLD_DATA, DATA))
+    except OSError as e:
+        say('Note: could not move your data from %s (%s). Pair the PS5 again if asked.' % (OLD_DATA, e))
 
 
 def load_settings():
@@ -78,7 +94,7 @@ def valid_ip(text):
 
 def ask_ip(last):
     if not sys.stdin.isatty() and not last:
-        raise SystemExit('Give the PS5\'s IP address: save-garage 192.168.1.50')
+        raise SystemExit('Give the PS5\'s IP address: save-garage-ios 192.168.1.50')
     say('Find it on the PS5: Settings > Network > Connection Status > View Connection Status (IPv4 Address).')
     while True:
         try:
@@ -201,14 +217,17 @@ def options(argv):
 def main():
     o = options(sys.argv[1:])
     if not (APP / 'engine' / 'main.py').is_file():
-        raise SystemExit('Save Garage isn\'t installed in %s. Run: apk add save-garage' % APP)
+        raise SystemExit('Save Garage iOS isn\'t installed in %s. Run: apk add save-garage-ios' % APP)
     url = 'http://127.0.0.1:%d' % o['port']
     if editor_running(o['port']):
-        say('Save Garage is already running. Open %s in Safari.' % url)
+        say('Save Garage iOS is already running. Open %s in Safari.' % url)
         return 0
 
+    move_old_data()
     settings = load_settings()
-    say('Save Garage for iPhone and iPad (Shellix)')
+    say('Save Garage iOS for iPhone and iPad (Shellix)')
+    say('A modified version of Save Garage, not the official one. Based on Save Garage by NotHGM')
+    say('(https://github.com/NotHGM/save-garage)')
     say()
     ip = o['ip'] or ask_ip(settings.get('ps5Ip'))
     while o['check']:
@@ -238,7 +257,7 @@ def main():
     save_settings(settings)
 
     say()
-    say('Opening the ports Save Garage needs:')
+    say('Opening the ports it needs:')
     blocked = []
     for kind, port, what in PS5_PORTS:
         why = check_port(kind, port)
@@ -253,23 +272,23 @@ def main():
         raise SystemExit('Port %d is in use. Close what uses it, or start with --port 7284.' % o['port'])
     if blocked:
         say()
-        say('Another program is using %s. Close it (or the other Save Garage), or pairing and sending back won\'t work.'
+        say('Another program is using %s. Close it (or another copy of Save Garage), or pairing and sending back won\'t work.'
             % ', '.join('%s %d' % (k, p) for k, p, _ in blocked))
 
     kept = keepalive(o['keepalive']) if o['keepalive'] else False
     say()
     if kept:
-        say('Keepalive is on for %d minutes: Save Garage keeps running while you use Safari.' % (o['keepalive'] // 60))
+        say('Keepalive is on for %d minutes: Save Garage iOS keeps running while you use Safari.' % (o['keepalive'] // 60))
     elif o['keepalive']:
         say('Keepalive isn\'t available in this Shellix: keep Shellix on screen (or side by side with Safari).')
-    say('Open Save Garage in Safari, or any browser:')
+    say('Open Save Garage iOS in Safari, or any browser:')
     say('  On this device:                 %s' % url)
     if lan_ip:
         say('  On another device on the Wi-Fi: http://%s:%d' % (lan_ip, o['port']))
         say('  (Anyone on this Wi-Fi can open it while it runs. Use --local-only to stop that.)')
     elif o['lan']:
         say('  (This device has no address on the PS5\'s network, so the editor opens on this device only.)')
-    say('Press Control-C here to stop Save Garage.')
+    say('Press Control-C here to stop Save Garage iOS.')
     say()
 
     DATA.mkdir(parents=True, exist_ok=True)
@@ -299,7 +318,7 @@ def main():
     finally:
         if kept:
             keepalive_stop()
-        say('Save Garage stopped.')
+        say('Save Garage iOS stopped.')
 
 
 if __name__ == '__main__':

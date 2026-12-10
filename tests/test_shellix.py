@@ -6,7 +6,7 @@
   (dt_pair.announce), as a send-back already does (DT_CONSOLE_IP).
 - A send-back on Shellix sets DT_CONSOLE_IP as on macOS.
 - A probe of one PS5 still works when the socket refuses SO_BROADCAST.
-- The save-garage launcher: the PS5 address it accepts, its options, and its port check."""
+- The save-garage-ios launcher: the PS5 address it accepts, its options, and its port check."""
 import importlib.machinery
 import importlib.util
 import json
@@ -29,7 +29,7 @@ CONSOLE = {'hostId': 'AABBCCDDEEFF', 'host': '192.0.2.10', 'name': 'PS5', 'firmw
 
 
 def load_launcher():
-    path = ROOT / 'packaging' / 'shellix' / 'save-garage'
+    path = ROOT / 'packaging' / 'shellix' / 'save-garage-ios'
     loader = importlib.machinery.SourceFileLoader('save_garage_launcher', str(path))
     spec = importlib.util.spec_from_loader(loader.name, loader)
     mod = importlib.util.module_from_spec(spec)
@@ -261,6 +261,22 @@ class Launcher(unittest.TestCase):
                 patch.object(self.L, 'say'):
             self.assertIsNone(self.L.probe_patiently('192.168.1.50', tries=3))
         self.assertEqual(sleep.call_count, 2)
+
+    def test_old_data_moves_once(self):
+        """The package was called save-garage and kept its data in ~/.local/share/SaveGarage: it moves over once."""
+        with tempfile.TemporaryDirectory() as d:
+            old, new = Path(d) / 'SaveGarage', Path(d) / 'save-garage-ios'
+            (old / 'consoles').mkdir(parents=True)
+            (old / 'last_console.json').write_text('{}')
+            env = {k: v for k, v in os.environ.items() if k != 'SAVEGARAGE_DATA'}
+            with patch.dict(os.environ, env, clear=True), patch.object(self.L, 'DATA', new), \
+                    patch.object(self.L, 'OLD_DATA', old), patch.object(self.L, 'say'):
+                self.L.move_old_data()
+                self.assertFalse(old.exists())
+                self.assertTrue((new / 'last_console.json').is_file())
+                old.mkdir()                                     # a new data folder is never overwritten
+                self.L.move_old_data()
+                self.assertTrue(old.exists())
 
     def test_required_ports(self):
         self.assertEqual([(k, p) for k, p, _ in self.L.PS5_PORTS], [('TCP', 1004), ('TCP', 1005), ('UDP', 1006)])
