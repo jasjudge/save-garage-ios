@@ -105,7 +105,7 @@ save-garage-ios
 3. It opens the ports the PS5 uses: TCP 1004 (commands), TCP 1005 (save data) and UDP 1006 (discovery), plus the editor
    on 7283, and says if another program has one of them.
 4. It turns on Shellix's `keepalive` for an hour, so Save Garage keeps running while Safari is on screen. Use
-   `--keepalive SECONDS` for longer, or `--no-keepalive`.
+   `--keepalive SECONDS` for longer, or `--no-keepalive`. Keepalive needs iOS 26 or later. On older iOS, iOS can pause Shellix while Safari is in front: on an iPad, put Shellix and Safari side by side in Split View, or keep Shellix in front and open the editor from a browser on another device on the same Wi-Fi.
 5. Open **http://127.0.0.1:7283** in Safari, or any browser on the iPhone. It also shows the iPhone's Wi-Fi address,
    like `http://192.168.1.23:7283`, for a browser on another device on the same Wi-Fi. Anyone on that Wi-Fi can open it
    while it runs, so use `save-garage-ios --local-only` on shared Wi-Fi. Press Control-C in Shellix to stop it.
@@ -464,7 +464,7 @@ computers; the steps in the page are the same on an iPhone.
 
 1. **Start Save Garage iOS** in Shellix with `save-garage-ios`, and type your PS5's IP address (see [Run](#run)).
    Open **http://127.0.0.1:7283** in Safari. Keep Save Garage running in Shellix while you use it: Shellix's keepalive
-   keeps it going while Safari is in front.
+   keeps it going while Safari is in front (iOS 26 or later; on older iOS, see [Shellix notes](#shellix-notes)).
 2. **Connect.** Tap **Find my PS5**: on iOS it asks only the PS5 whose address you typed, because it can't search the
    network. For another PS5, tap **Type the PS5's IP address instead**.
 3. **Sign in to GarlicSaves (once on each iPhone or iPad).** Tap Sign in to GarlicSaves. Save Garage shows a code; tap
@@ -830,7 +830,7 @@ steps for computers (firewalls, Windows, Mac) don't apply to iOS.
 | The power button step does nothing | After about 90 seconds the app lists what to check: the PS5 on its home screen and not in rest mode, GTA VI closed, the button on the console pressed for about one second. Then Cancel, restart the PS5 from its Power menu and download again. On a PS5 that was just reset or set up, sign in with the account that has the GTA VI save and pair again first. |
 | Save Garage iOS is out of date | Run `apk update`, then `apk upgrade save-garage-ios`, in Shellix (see [Updates](#updates)). |
 | Where did a download go? (**Export the file**, **Download the Xbox files** and others) | Safari saves it in the Files app, in **Downloads** (Settings > Apps > Safari > Downloads says where). |
-| Save Garage stops, or Safari can't open http://127.0.0.1:7283 | Save Garage iOS runs only while `save-garage-ios` runs in Shellix. iOS can stop Shellix in the background: `save-garage-ios` turns on Shellix's keepalive for an hour, so start it with `--keepalive SECONDS` for longer. If Shellix was closed, start `save-garage-ios` again; your pairing, sign-in and saves are kept. |
+| Save Garage stops, or Safari can't open http://127.0.0.1:7283 | Save Garage iOS runs only while `save-garage-ios` runs in Shellix. iOS can stop Shellix in the background: `save-garage-ios` turns on Shellix's keepalive for an hour (iOS 26 or later), so start it with `--keepalive SECONDS` for longer. On older iOS, keepalive doesn't work: see [Shellix notes](#shellix-notes). If Shellix was closed, start `save-garage-ios` again; your pairing, sign-in and saves are kept. |
 
 ## Shellix notes
 
@@ -842,7 +842,7 @@ steps for computers (firewalls, Windows, Mac) don't apply to iOS.
   and talks to that PS5 directly, and pairs by answering it directly.
 - **Keepalive.** `save-garage-ios` turns on Shellix's keepalive for an hour (iOS 26 or later), so it keeps running
   while Safari is in front, and turns it off when it stops. `--keepalive SECONDS` sets another time, and
-  `--no-keepalive` leaves it off.
+  `--no-keepalive` leaves it off. Before iOS 26 keepalive doesn't work, and iOS can pause Shellix while Safari is in front: on an iPad, put Shellix and Safari side by side in Split View, or keep Shellix in front and open the editor from a browser on another device on the same Wi-Fi.
 - **Another device.** By default the editor can also be opened from a browser on another device on the same Wi-Fi, at
   the address `save-garage-ios` shows (only addresses on that /24 network are let in). `--local-only` turns that off.
 - **Options.** `save-garage-ios --help` lists them all: the PS5's address, `--port`, `--keepalive`, `--no-keepalive`,
