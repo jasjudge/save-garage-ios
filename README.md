@@ -60,7 +60,7 @@ app for iOS. You edit in Safari on the same device, or in a browser on another d
 ### Install
 
 1. **Get Shellix** on your iPhone or iPad (iOS 15 or later). Shellix is in a closed beta on
-   [TestFlight](https://testflight.apple.com), Apple's app for trying apps before they're released. To get an invite:
+   [TestFlight](https://testflight.apple.com). To get an invite:
    - **[Request an invite by email](mailto:shellix@jasjudge.com?subject=Shellix%20TestFlight%20invite&body=Hi%2C%0A%0AI%27d%20like%20to%20join%20the%20Shellix%20TestFlight%20beta.%0A%0AThe%20email%20address%20of%20my%20Apple%20Account%3A%20%0AMy%20device%20(for%20example%2C%20iPhone%2017%20or%20iPad%20Air)%3A%20%0A)**, or write to shellix@jasjudge.com. Include the email address of your
      Apple Account, because that's where the invite goes.
    - Install [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store.
