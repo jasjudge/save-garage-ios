@@ -27,6 +27,14 @@
   saves and findings, and hear about new releases first.
 </p>
 
+> [!IMPORTANT]
+> **This is the iOS version of Save Garage.** It runs on iPhone and iPad inside
+> [Shellix](https://github.com/jasjudge/shellix), a Linux terminal app for iOS, and installs from the
+> [shellix-repo](https://github.com/jasjudge/shellix-repo) package repository. See
+> [iPhone and iPad with Shellix](#iphone-and-ipad-with-shellix) to get started. It's a fork of
+> [NotHGM/save-garage](https://github.com/NotHGM/save-garage), not made or checked by NotHGM: ask about the iOS version
+> here, not upstream.
+
 Save Garage is a free, open-source editor for **GTA VI story-mode saves**: money, ammo, consumables and guns, stats,
 levels, the 100% checklist and more.
 
@@ -58,19 +66,22 @@ levels, the 100% checklist and more.
 
 ## iPhone and iPad with Shellix
 
-This fork runs Save Garage on an iPhone or iPad in Shellix, the Linux terminal app for iOS. You edit in
-Safari on the same device.
+This fork runs Save Garage on an iPhone or iPad in [Shellix](https://github.com/jasjudge/shellix), the Linux terminal
+app for iOS. You edit in Safari on the same device, or in a browser on another device on the same Wi-Fi.
 
-**Install** (once). In Shellix, add the [shellix-repo](https://github.com/jasjudge/shellix-repo) package repository, then install:
+### Install
 
-```sh
-wget -qO /etc/apk/keys/shellix-repo.rsa.pub https://jasjudge.github.io/shellix-repo/shellix-repo.rsa.pub
-echo https://jasjudge.github.io/shellix-repo >> /etc/apk/repositories
-apk update
-apk add save-garage
-```
+1. **Get Shellix** on your iPhone or iPad. A TestFlight link is coming soon.
+2. **Add the shellix-repo package repository** to Shellix. You only do this once: open
+   **[jasjudge.github.io/shellix-repo](https://jasjudge.github.io/shellix-repo)** on your iPhone or iPad and follow the
+   steps there.
+3. **Install Save Garage** in Shellix:
 
-**Run** it:
+   ```sh
+   apk add save-garage
+   ```
+
+### Run
 
 ```sh
 save-garage
@@ -86,14 +97,16 @@ save-garage
    on 7283, and says if another program has one of them.
 4. It turns on Shellix's `keepalive` for an hour, so Save Garage keeps running while Safari is on screen. Use
    `--keepalive SECONDS` for longer, or `--no-keepalive`.
-5. Open **http://127.0.0.1:7283** in Safari. Press Control-C in Shellix to stop Save Garage.
+5. Open **http://127.0.0.1:7283** in Safari, or any browser on the iPhone. It also shows the iPhone's Wi-Fi address,
+   like `http://192.168.1.23:7283`, for a browser on another device on the same Wi-Fi. Anyone on that Wi-Fi can open it
+   while it runs, so use `save-garage --local-only` on shared Wi-Fi. Press Control-C in Shellix to stop Save Garage.
 
 Update it with `apk upgrade save-garage`. Run `save-garage --help` for every option.
 
 > [!NOTE]
-> The iPhone and iPad version isn't tested on a real PS5 yet. Pairing on iOS answers the PS5 by unicast, because the
-> PS5's search broadcast can't reach an iOS app. If pairing doesn't work, pair once from Save Garage on a computer.
-> Keep a copy of your save.
+> Tested on a real PS5 from an iPhone: pairing, downloading saves, a Garage edit and sending the save back all worked,
+> and the edited save loads in the game. Pairing on iOS answers the PS5 by unicast, because the PS5's search broadcast
+> can't reach an iOS app. As with every edit, keep a copy of your save.
 
 ## Download
 
