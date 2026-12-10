@@ -78,6 +78,23 @@ PORT = int(os.environ.get('SAVEGARAGE_PORT', '7283'))          # 7283 spells SAV
 BIND = os.environ.get('SAVEGARAGE_HOST', '127.0.0.1')
 ALLOW_NETS = [ipaddress.ip_network(n.strip(), strict=False) for n in os.environ.get('SAVEGARAGE_ALLOW', '127.0.0.0/8').split(',') if n.strip()]
 OK_HOSTS = ['127.0.0.1', 'localhost'] + ([BIND] if BIND not in ('', '0.0.0.0', '127.0.0.1', 'localhost') else [])
+# SAVEGARAGE_LAN_HOSTS: more addresses of this device the page may be opened on while BIND is 0.0.0.0 (the Shellix
+# launcher: http://127.0.0.1 on the iPhone, and its Wi-Fi address from another device). IP addresses only.
+
+
+def _lan_hosts():
+    out = []
+    for h in os.environ.get('SAVEGARAGE_LAN_HOSTS', '').split(','):
+        try:
+            ip = ipaddress.ip_address(h.strip())
+        except ValueError:
+            continue
+        if ip.version == 4 and not (ip.is_loopback or ip.is_unspecified or ip.is_multicast) and str(ip) not in OK_HOSTS:
+            out.append(str(ip))
+    return out
+
+
+OK_HOSTS += _lan_hosts()
 # The desktop apps start the engine on a random port with a session token in SAVEGARAGE_TOKEN. Every request must then
 # carry it: the app's own calls as the X-SaveGarage-Token header, the page as the cookie that GET /?sg_token=<token>
 # sets (in the app's window or in the default browser). Other users of this computer, and programs that weren't given
@@ -7144,6 +7161,19 @@ def open_browser(url):
 BROWSER_ENV = threading.Lock()
 
 
+# A browser that closes a connection before its answer is written (switching apps or reloading in Safari on iOS, closing
+# a tab) is normal: the answer has no one to go to. Without this, socketserver printed a traceback for each one
+# (Shellix, 1.56.0, after a send-back: BrokenPipeError in _send). Any other error is still printed.
+GONE = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
+
+
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], GONE):
+            return
+        super().handle_error(request, client_address)
+
+
 def main():
     url = 'http://%s:%d' % (BIND if BIND not in ('', '0.0.0.0') else '127.0.0.1', PORT)
     open_ui = (DESKTOP or '--open' in sys.argv) and not os.environ.get('SAVEGARAGE_NO_BROWSER')
@@ -7154,7 +7184,7 @@ def main():
     DATA.mkdir(parents=True, exist_ok=True)
     load_signin()                               # and a config.json holding a sign-in that others could read is made private
     keep_limits()                               # GarlicSaves' rate limit and pauses from before a restart (1.56.0)
-    srv = ThreadingHTTPServer((BIND, PORT), H)
+    srv = Server((BIND, PORT), H)
     SRV['s'] = srv
     print('Save Garage running: ' + url, flush=True)
     if DEV_KEY:

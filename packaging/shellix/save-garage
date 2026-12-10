@@ -4,7 +4,7 @@
 
 Asks for the PS5's IP address (iOS doesn't let Shellix search the network for it), checks that the PS5 answers and
 that the ports Save Garage needs are free, keeps Shellix running in the background, then starts the editor on
-http://127.0.0.1:7283 for Safari.
+http://127.0.0.1:7283 for Safari, and on the device's Wi-Fi address for a browser on another device (--local-only: not).
 """
 import ipaddress
 import json
@@ -13,6 +13,7 @@ import signal
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 APP = Path(os.environ.get('SAVEGARAGE_HOME', '/usr/share/save-garage'))
@@ -39,6 +40,8 @@ http://127.0.0.1:7283 for Safari on this iPhone or iPad.
   --keepalive SECS   keep Shellix running in the background this long (default 3600)
   --no-keepalive     don't start keepalive
   --skip-check       don't check that the PS5 answers before starting
+  --local-only       open the editor on this iPhone or iPad only (not from
+                     another device on the same Wi-Fi)
   -h, --help         show this"""
 
 
@@ -101,6 +104,21 @@ def probe(ip, timeout=3.0):
     return found[0] if found else None
 
 
+def probe_patiently(ip, tries=3, wait=4.0):
+    """probe(), asked again when the PS5 doesn't answer at first. The first time Shellix talks to the local network,
+    iOS asks whether it may, and drops what was sent while the question is on screen (iPhone Duo, Shellix 818: the
+    first check said "didn't answer", the next one found the PS5)."""
+    for n in range(tries):
+        c = probe(ip)
+        if c or n == tries - 1:
+            return c
+        if n == 0:
+            say('No answer yet. If iOS asks whether Shellix may find devices on your local network, tap Allow.')
+        say('Trying again ...')
+        time.sleep(wait)
+    return None
+
+
 def local_address_toward(ip):
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -152,7 +170,7 @@ def keepalive_stop():
 
 
 def options(argv):
-    o = {'ip': None, 'port': 7283, 'keepalive': DEFAULT_KEEPALIVE, 'check': True}
+    o = {'ip': None, 'port': 7283, 'keepalive': DEFAULT_KEEPALIVE, 'check': True, 'lan': True}
     args = list(argv)
     while args:
         a = args.pop(0)
@@ -163,6 +181,8 @@ def options(argv):
             o['keepalive'] = 0
         elif a == '--skip-check':
             o['check'] = False
+        elif a == '--local-only':
+            o['lan'] = False
         elif a in ('--port', '--keepalive'):
             if not args or not args[0].isdigit():
                 raise SystemExit('%s needs a number\n\n%s' % (a, USAGE))
@@ -193,7 +213,7 @@ def main():
     ip = o['ip'] or ask_ip(settings.get('ps5Ip'))
     while o['check']:
         say('Checking the PS5 at %s ...' % ip)
-        c = probe(ip)
+        c = probe_patiently(ip)
         if c:
             say('Found %s (system software %s).' % (c.get('name') or 'PS5', c.get('firmware') or 'unknown'))
             break
@@ -202,8 +222,8 @@ def main():
         say('  - Is the PS5 on (not in rest mode) and on the same Wi-Fi as this %s?' % ('iPhone' if mine else 'device'))
         if mine:
             say('    This device is %s on that network.' % mine)
-        say('  - The first time, iOS asks whether Shellix may find devices on your local network: allow it.')
-        say('    (Settings > Privacy & Security > Local Network > Shellix)')
+        say('  - Check that Shellix may find devices on your local network:')
+        say('    Settings > Privacy & Security > Local Network > Shellix must be on.')
         if not sys.stdin.isatty():
             break
         try:
@@ -225,7 +245,9 @@ def main():
         say('  %s %-5d %s  %s' % (kind, port, 'ready ' if why is None else 'IN USE', what))
         if why is not None:
             blocked.append((kind, port, why))
-    why = check_port('TCP', o['port'], '127.0.0.1')
+    lan_ip = local_address_toward(ip) if o['lan'] else None
+    lan_ip = lan_ip if lan_ip and valid_ip(lan_ip) else None
+    why = check_port('TCP', o['port'], '0.0.0.0' if lan_ip else '127.0.0.1')
     say('  TCP %-5d %s  the editor (Safari)' % (o['port'], 'ready ' if why is None else 'IN USE'))
     if why is not None:
         raise SystemExit('Port %d is in use. Close what uses it, or start with --port 7284.' % o['port'])
@@ -240,13 +262,25 @@ def main():
         say('Keepalive is on for %d minutes: Save Garage keeps running while you use Safari.' % (o['keepalive'] // 60))
     elif o['keepalive']:
         say('Keepalive isn\'t available in this Shellix: keep Shellix on screen (or side by side with Safari).')
-    say('Open %s in Safari. Press Control-C here to stop Save Garage.' % url)
+    say('Open Save Garage in Safari, or any browser:')
+    say('  On this device:                 %s' % url)
+    if lan_ip:
+        say('  On another device on the Wi-Fi: http://%s:%d' % (lan_ip, o['port']))
+        say('  (Anyone on this Wi-Fi can open it while it runs. Use --local-only to stop that.)')
+    elif o['lan']:
+        say('  (This device has no address on the PS5\'s network, so the editor opens on this device only.)')
+    say('Press Control-C here to stop Save Garage.')
     say()
 
     DATA.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, SAVEGARAGE_PS5_IP=ip, SAVEGARAGE_DATA=str(DATA), SAVEGARAGE_SHELLIX='1',
                SAVEGARAGE_NO_BROWSER='1', SAVEGARAGE_PORT=str(o['port']))
-    env.pop('SAVEGARAGE_HOST', None)                # the editor is for this device only
+    if lan_ip:      # this device and its Wi-Fi network; the rest of the network can't reach it
+        env.update(SAVEGARAGE_HOST='0.0.0.0', SAVEGARAGE_LAN_HOSTS=lan_ip,
+                   SAVEGARAGE_ALLOW='127.0.0.0/8,%s' % ipaddress.ip_network(lan_ip + '/24', strict=False))
+    else:           # the editor is for this device only
+        for k in ('SAVEGARAGE_HOST', 'SAVEGARAGE_LAN_HOSTS', 'SAVEGARAGE_ALLOW'):
+            env.pop(k, None)
     p = subprocess.Popen([sys.executable, '-u', str(APP / 'engine' / 'main.py'), '--no-browser'], cwd=str(DATA), env=env)
 
     def stop(signum, frame):

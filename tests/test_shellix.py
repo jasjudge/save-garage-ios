@@ -72,6 +72,13 @@ class Discover(unittest.TestCase):
             with patch.dict(os.environ, {'SAVEGARAGE_PS5_IP': value}):
                 self.assertEqual(app._ps5_ip(), want, value)
 
+    def test_lan_hosts(self):
+        """SAVEGARAGE_LAN_HOSTS: the device's own addresses the page may be opened on, IPv4 only."""
+        with patch.dict(os.environ, {'SAVEGARAGE_LAN_HOSTS': '192.168.1.23, nope,127.0.0.1,0.0.0.0,fe80::1,10.0.0.5'}):
+            self.assertEqual(app._lan_hosts(), ['192.168.1.23', '10.0.0.5'])
+        with patch.dict(os.environ, {'SAVEGARAGE_LAN_HOSTS': ''}):
+            self.assertEqual(app._lan_hosts(), [])
+
     def test_shellix_detected_by_env(self):
         with patch.dict(os.environ, {'SAVEGARAGE_SHELLIX': '1'}):
             self.assertTrue(app._shellix())
@@ -87,6 +94,27 @@ class Discover(unittest.TestCase):
                 patch.object(app, '_select_console') as sel:
             app.select_given_console()
         sel.assert_not_called()
+
+
+class ClosedConnection(unittest.TestCase):
+    """A browser that hangs up before its answer is written (Safari on iOS switching apps) prints nothing; any other
+    error still does."""
+
+    def _error(self, exc):
+        srv = app.Server.__new__(app.Server)
+        with patch('socketserver.BaseServer.handle_error') as printed:
+            try:
+                raise exc
+            except Exception:
+                srv.handle_error(None, ('127.0.0.1', 50000))
+        return printed.called
+
+    def test_hang_ups_are_quiet(self):
+        for exc in (BrokenPipeError(32, 'Broken pipe'), ConnectionResetError(54, 'reset'), ConnectionAbortedError(53, 'abort')):
+            self.assertFalse(self._error(exc), exc)
+
+    def test_other_errors_are_printed(self):
+        self.assertTrue(self._error(ValueError('real problem')))
 
 
 class Pairing(unittest.TestCase):
@@ -205,7 +233,8 @@ class Launcher(unittest.TestCase):
 
     def test_options(self):
         o = self.L.options(['192.168.1.50', '--port', '7300', '--no-keepalive', '--skip-check'])
-        self.assertEqual(o, {'ip': '192.168.1.50', 'port': 7300, 'keepalive': 0, 'check': False})
+        self.assertEqual(o, {'ip': '192.168.1.50', 'port': 7300, 'keepalive': 0, 'check': False, 'lan': True})
+        self.assertFalse(self.L.options(['--local-only'])['lan'])
         self.assertEqual(self.L.options([])['keepalive'], 3600)
         for bad in (['nope'], ['--port'], ['--port', '80'], ['--what']):
             with self.assertRaises(SystemExit):
@@ -218,6 +247,20 @@ class Launcher(unittest.TestCase):
             port = s.getsockname()[1]
             self.assertIsNotNone(self.L.check_port('TCP', port, '127.0.0.1'))
         self.assertIsNone(self.L.check_port('TCP', port, '127.0.0.1'))
+
+    def test_probe_asks_again_while_ios_asks_for_permission(self):
+        answers = [None, {'name': 'PS5'}]
+        with patch.object(self.L, 'probe', lambda ip: answers.pop(0)), patch.object(self.L.time, 'sleep') as sleep, \
+                patch.object(self.L, 'say') as say:
+            self.assertEqual(self.L.probe_patiently('192.168.1.50'), {'name': 'PS5'})
+        sleep.assert_called_once()
+        self.assertIn('tap Allow', say.call_args_list[0].args[0])
+
+    def test_probe_gives_up(self):
+        with patch.object(self.L, 'probe', lambda ip: None), patch.object(self.L.time, 'sleep') as sleep, \
+                patch.object(self.L, 'say'):
+            self.assertIsNone(self.L.probe_patiently('192.168.1.50', tries=3))
+        self.assertEqual(sleep.call_count, 2)
 
     def test_required_ports(self):
         self.assertEqual([(k, p) for k, p, _ in self.L.PS5_PORTS], [('TCP', 1004), ('TCP', 1005), ('UDP', 1006)])

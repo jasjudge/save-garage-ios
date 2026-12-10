@@ -17,6 +17,10 @@ The engine turns this on when `/proc/ish` exists, or when `SAVEGARAGE_SHELLIX=1`
   (`announce()`), because the PS5's search broadcast never reaches an iOS app.
 - A send-back sets `DT_CONSOLE_IP` as on macOS, so `dt_source.py` announces itself by unicast too.
 - Data goes in `SAVEGARAGE_DATA`, which is `~/.local/share/SaveGarage`.
+- The editor opens on `http://127.0.0.1:7283`, and also on the device's Wi-Fi address (the one that reaches the PS5) for
+  a browser on another device. The launcher listens on `0.0.0.0`, allows only `127.0.0.0/8` and that Wi-Fi's /24, and
+  passes the address in `SAVEGARAGE_LAN_HOSTS` so the engine's host check accepts it. Opening local files, backups and
+  the Xbox features still works only on the device itself. `save-garage --local-only` turns this off.
 - There are no automatic update checks, because `apk upgrade` updates it.
 
 ## Running it from a checkout
