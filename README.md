@@ -113,8 +113,14 @@ save-garage-ios
 
 Update it with `apk upgrade save-garage-ios`. Run `save-garage-ios --help` for every option.
 
-Installed it before December 10, 2026, when the package was called `save-garage`? Run `apk add save-garage-ios`: it
-replaces the old package, and keeps your pairing and saves.
+Installed it before December 10, 2026, when the package was called `save-garage`? Switch to the new name:
+
+```sh
+apk add save-garage-ios
+apk del save-garage
+```
+
+The first time you run `save-garage-ios`, it moves your pairing and saves over from the old version.
 
 > [!NOTE]
 > Tested on a real PS5 from an iPhone: pairing, downloading saves, a Garage edit and sending the save back all worked,
