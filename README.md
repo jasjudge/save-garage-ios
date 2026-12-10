@@ -64,7 +64,9 @@ Safari on the same device.
 **Install** (once). In Shellix, add the [shellix-repo](https://github.com/jasjudge/shellix-repo) package repository, then install:
 
 ```sh
-wget -qO- https://jasjudge.github.io/shellix-repo/install.sh | sh
+wget -qO /etc/apk/keys/shellix-repo.rsa.pub https://jasjudge.github.io/shellix-repo/shellix-repo.rsa.pub
+echo https://jasjudge.github.io/shellix-repo >> /etc/apk/repositories
+apk update
 apk add save-garage
 ```
 
