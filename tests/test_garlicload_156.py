@@ -1,4 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+# Modified for Save Garage iOS by jasjudge, December 2026 (see MODIFICATIONS.md).
 """1.56.0: Save Garage asks GarlicSaves for less.
 
   * Decrypt on demand. A download decrypted every story save, one GarlicSaves job each: 16 jobs and 140 MiB uploaded for

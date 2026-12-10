@@ -6,7 +6,8 @@
   (dt_pair.announce), as a send-back already does (DT_CONSOLE_IP).
 - A send-back on Shellix sets DT_CONSOLE_IP as on macOS.
 - A probe of one PS5 still works when the socket refuses SO_BROADCAST.
-- The save-garage-ios launcher: the PS5 address it accepts, its options, and its port check."""
+- The save-garage-ios launcher: the PS5 address it accepts, its options, and its port check.
+- Control-C stops the service quietly: Shellix's terminal sends it to the launcher and the service both."""
 import importlib.machinery
 import importlib.util
 import json
@@ -286,6 +287,32 @@ class Launcher(unittest.TestCase):
                 patch.object(self.L, 'SETTINGS', Path(d) / 'shellix.json'):
             self.L.save_settings({'ps5Ip': '192.168.1.50'})
             self.assertEqual(self.L.load_settings(), {'ps5Ip': '192.168.1.50'})
+
+
+class ControlC(unittest.TestCase):
+    def test_control_c_stops_the_service_without_a_traceback(self):
+        import signal
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            with socket.socket() as s:
+                s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]
+            env = dict(os.environ, SAVEGARAGE_NO_BROWSER='1', SAVEGARAGE_PORT=str(port), SAVEGARAGE_DATA=d,
+                       SAVEGARAGE_HOME=d)
+            p = subprocess.Popen([sys.executable, str(ROOT / 'engine' / 'main.py')], env=env, cwd=d, text=True,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            try:
+                deadline = time.time() + 60
+                while time.time() < deadline and 'running' not in p.stdout.readline():
+                    pass
+                time.sleep(0.5)
+                p.send_signal(signal.SIGINT)
+                _, err = p.communicate(timeout=30)
+            finally:
+                if p.poll() is None:
+                    p.kill(); p.communicate()
+        self.assertEqual(p.returncode, 0)
+        self.assertNotIn('Traceback', err)
+        self.assertNotIn('KeyboardInterrupt', err)
 
 
 if __name__ == '__main__':

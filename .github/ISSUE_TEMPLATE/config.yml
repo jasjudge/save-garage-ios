@@ -1,11 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Step-by-step guide and troubleshooting
-    url: https://savegarage.dev/guide#troubleshooting
-    about: Every step with pictures, and a fix for each error message the app shows. Most problems are answered here.
-  - name: Questions and answers
-    url: https://savegarage.dev/faq
-    about: What Save Garage can and can't do, safety, backups and the PS5.
+  - name: How to install and use Save Garage iOS
+    url: https://github.com/jasjudge/save-garage-ios#iphone-and-ipad-with-shellix
+    about: Installing it in Shellix, running it, and what to check when the PS5 doesn't answer.
   - name: Report a security or privacy problem privately
-    url: https://savegarage.dev/safety#report
-    about: Please don't post security problems publicly. The page has the email address to use.
+    url: https://github.com/jasjudge/save-garage-ios/security/advisories/new
+    about: Please don't post security problems publicly.

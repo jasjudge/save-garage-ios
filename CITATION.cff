@@ -1,21 +1,23 @@
 cff-version: 1.2.0
-message: "If you use Save Garage or its findings about GTA VI saves in your work, please cite it as below."
-title: "Save Garage"
+message: "If you use Save Garage iOS in your work, please cite it as below, and the original Save Garage (in references)."
+title: "Save Garage iOS"
 type: software
 authors:
   - name: "NotHGM"
     website: "https://github.com/NotHGM"
+  - name: "jasjudge"
+    website: "https://github.com/jasjudge"
 abstract: >-
-  Save Garage is a free, open-source editor for GTA VI story-mode saves on PS5. It needs no jailbreak: the save moves
+  Save Garage iOS is a modified version of Save Garage, not the official one, that runs on iPhone and iPad inside
+  Shellix. Save Garage is a free, open-source editor for GTA VI story-mode saves on PS5. It needs no jailbreak: the save moves
   between the PS5 and a computer through the console's own Data Transfer feature, and is decrypted and re-encrypted
   through GarlicSaves. It edits money, ammo and guns, stats, levels, the 100% checklist, the game's story cheats and
   more, and documents what it learned about the save format. It also opens saves from Xbox Series, VIctory and Whiplash
   (experimental), and runs in a web browser or as a desktop app for Windows and macOS.
-version: 1.56.0
-date-released: 2026-12-09
+version: 1.56.0-r1
+date-released: 2026-12-10
 license: GPL-3.0-only
-repository-code: "https://github.com/NotHGM/save-garage"
-url: "https://savegarage.dev"
+repository-code: "https://github.com/jasjudge/save-garage-ios"
 keywords:
   - "GTA VI"
   - "GTA 6"
@@ -26,6 +28,13 @@ keywords:
   - "save game"
   - "reverse engineering"
 references:
+  - type: software
+    title: "Save Garage"
+    authors:
+      - name: "NotHGM"
+    repository-code: "https://github.com/NotHGM/save-garage"
+    url: "https://savegarage.dev"
+    license: GPL-3.0-only
   - type: data
     title: "GTA 6 hash database"
     authors:

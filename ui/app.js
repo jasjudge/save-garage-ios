@@ -1,4 +1,5 @@
 // Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+// Modified for Save Garage iOS by jasjudge, December 2026 (see MODIFICATIONS.md).
 'use strict';
 // Save Garage: redesigned UI for the local save editor service (same /api as the original UI, plus /api/slot and /api/stats).
 (() => {
@@ -8526,6 +8527,9 @@
   // (window.SGDiscord): the vanity invite, with a failover to the older permanent invite when the vanity can't be resolved.
   // Links are tagged data-sg-discord so SGDiscord updates them in place once the check returns.
   const dcInvite = () => (window.SGDiscord ? window.SGDiscord.url() : 'https://discord.gg/savegarage');
+  // Save Garage iOS (a modified version, not made, checked or supported by NotHGM) doesn't show Save Garage's Discord or
+  // ask for tips for it: NOTICE's term 2 says a modified version must not suggest NotHGM supports it.
+  const UPSTREAM_COMMUNITY = false;
   const ofLimit = file => ofData(file)?.limit || 10;   // the most saved outfits the game lists a character
   const ofData = file => { const R = S.items[file]; return R && !R.failed ? R.outfits || null : null; };
   // the outfit slot the character wears directly (outfits.py THE OUTFIT BEING WORN): never removed or replaced
@@ -8805,7 +8809,7 @@
         <p class="wd3-lead">Put ready-made or story outfits into the character’s outfit slots. Each one goes into a free slot when you save.</p>
         ${wd3Fold('wd3-of-about', 'How it works', `<p>Copies ready-made saved outfits into Lucia’s and Jason’s outfit slots: the outfits of two finished saves from other players, and ${nf.format(ps5('lucia') || 18)} of Lucia’s and ${nf.format(ps5('jason') || 7)} of Jason’s that were tested on a PS5. Each outfit goes into an empty outfit slot, up to the ${nf.format(lim)} the game shows, and a slot you already use can be emptied or replaced with any of them below.</p>
         <p class="note">Add an outfit to a car trunk (Add to trunk) to keep props like goggles, tanks, masks and bandanas.</p>
-        <p class="note"><a href="${esc(dcInvite())}" data-sg-discord target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p>
+        ${!UPSTREAM_COMMUNITY ? '' : `<p class="note"><a href="${esc(dcInvite())}" data-sg-discord target="_blank" rel="noopener noreferrer">See every outfit in the Discord’s outfit showcase.${ic('external', 1)}</a></p>`}
         <p class="note of-limit">The game shows ${nf.format(lim)} saved outfits per character (“${nf.format(lim)}/${nf.format(lim)} outfits created”), so Save Garage fills ${nf.format(lim)} of the ${nf.format(O?.slots || 11)} outfit slots at most, starting from the first empty one.</p>`)}</div>`;
     if (!O) return head + '<div class="callout">This part of the save can’t be read yet.</div>';
     const c = O.characters.find(x => x.key === who);
@@ -16845,7 +16849,7 @@
         <p data-no-i18n>Save Garage iOS (<a href="https://github.com/jasjudge/save-garage-ios" target="_blank" rel="noopener noreferrer">github.com/jasjudge/save-garage-ios</a>) is a modified version of Save Garage, not the official one, and isn’t made, checked or supported by NotHGM.</p>
         <p data-no-i18n>Based on Save Garage by NotHGM (<a href="https://github.com/NotHGM/save-garage" target="_blank" rel="noopener noreferrer">https://github.com/NotHGM/save-garage</a>)</p>
         <p>Save Garage builds on the work of the projects and people below.</p>
-        <p class="note">Come say hello in the Save Garage community: <a href="${esc(dcInvite())}" data-sg-discord target="_blank" rel="noopener noreferrer">${esc('Join our Discord')}</a></p></section>
+        ${!UPSTREAM_COMMUNITY ? '' : `<p class="note">Come say hello in the Save Garage community: <a href="${esc(dcInvite())}" data-sg-discord target="_blank" rel="noopener noreferrer">${esc('Join our Discord')}</a></p>`}</section>
       <div class="credits">
         <section aria-labelledby="cr-code"><h2 id="cr-code">Built on</h2>
           <ul class="made">${made}</ul></section>
@@ -17017,12 +17021,12 @@
         () => para('The 3D views (View in 3D, the Outfit editor and Saved outfits, the Garage’s 3D editor) use Save Garage’s own 3D models, exported from the game’s files and hosted at savegarage.dev/assets3d/. The page asks savegarage.dev for a model when you open one, with nothing about you or your save, and your browser may keep it in its cache. Nothing is asked of any other site.')
           + para('An item without a model is marked “No 3D model yet”. Without the models (no internet, or a browser without WebGL) an outfit shows as a list.')
           + (S.models3d?.error ? `<p class="note m3d-fail">${m3dFailNote('m3d-fail-line')}</p>` : '')]]],
-    ['support', 'Supporting Save Garage', 'heart', 0, [
+    ...!UPSTREAM_COMMUNITY ? [] : [['support', 'Supporting Save Garage', 'heart', 0, [
       ['tips', 'How can I support Save Garage?',
         para('Save Garage is made and run by HGM, with the contributors who open pull requests. It is a lot of work for a very small team, and donations are what keep it going and free.',
           'To leave a tip, click Support at the top of the page or the button below. Each choice opens savegarage.dev in your browser.')
         + `<div class="row"><button class="btn small" type="button" data-act="support" aria-haspopup="dialog">${ic('heart')}Support Save Garage</button></div>`
-        + para('Tipping is up to you, and every feature stays free. Reporting a problem or telling a friend about Save Garage helps too.')]]]];
+        + para('Tipping is up to you, and every feature stays free. Reporting a problem or telling a friend about Save Garage helps too.')]]]]];
 
   // Usage view (owner tool, not linked anywhere): open #usage in the address bar. Shows how the decryption service is
   // answering and, when a personal worker is set, how often it has stepped in. Reads state only; no controls.
@@ -17478,7 +17482,7 @@
   // ... and a Save Garage that has just installed an update ran here before
   const firstRun = () => FIRST_RUN && !S.state?.update?.installed;
   // the dialog may ask whenever this browser keeps its settings (it only comes up after a send-back this page saw succeed)
-  const supportMay = () => !!prefs();
+  const supportMay = () => UPSTREAM_COMMUNITY && !!prefs();
   // the player has seen it in this version (opened Support, or followed a tip link), so the dialog won't ask in it
   const supportSeen = () => { const v = S.state?.version, p = prefs(); if (v && p && p.asked !== v) savePrefs({...p, asked: v}); };
 
@@ -17501,14 +17505,14 @@
       <p class="note">Each choice opens savegarage.dev in your browser.</p></div>`;
   const SUPPORT_LEAD = 'Save Garage is made and run by HGM, with the contributors who open pull requests. It is a lot of work for a very small team, and donations are what keep it going and free.';
   // the Done screen's card, under the success message: quiet (no primary button, nothing lit), and it blocks nothing
-  const supportCard = () => `<section class="panel support-card" aria-labelledby="support-card-h">
+  const supportCard = () => !UPSTREAM_COMMUNITY ? '' : `<section class="panel support-card" aria-labelledby="support-card-h">
       <div class="support-head">${heartMark}<div class="support-text"><h2 class="h3" id="support-card-h">Support Save Garage</h2>
         <p class="detail">Save Garage is made and run by HGM, with the contributors who open pull requests. If it helped you, a tip keeps it going.</p></div></div>
       ${tipChoices('tip-label-card')}</section>`;
   // an occasional, dismissible line on the Edit home: shown to a returning player at most once per version, never on a
   // first run, never while a job runs, and not in a version whose send-back question has already come up. Opening
   // Support, or Dismiss, settles it for this version. It blocks nothing and interrupts no edit or transfer.
-  const supportNudgeShow = () => { const v = S.state?.version, p = prefs(); return !!(v && p && !firstRun() && !running() && p.nudged !== v && p.asked !== v); };
+  const supportNudgeShow = () => { if (!UPSTREAM_COMMUNITY) return false; const v = S.state?.version, p = prefs(); return !!(v && p && !firstRun() && !running() && p.nudged !== v && p.asked !== v); };
   const supportNudge = () => supportNudgeShow() ? `<div class="support-nudge" role="note">${heartMark}
       <p class="support-nudge-text"><strong>Support Save Garage</strong> <span>Save Garage is made and run by HGM, with the contributors who open pull requests. If it helped you, a tip keeps it going.</span></p>
       <button class="btn small quiet" type="button" data-act="support" aria-haspopup="dialog">${ic('heart')}Support</button>

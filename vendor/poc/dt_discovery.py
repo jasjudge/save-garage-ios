@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified for Save Garage iOS by jasjudge, December 2026 (see MODIFICATIONS.md).
 import argparse
 import json
 import select

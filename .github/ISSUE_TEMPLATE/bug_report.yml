@@ -1,15 +1,15 @@
 name: Something doesn't work
-description: Report a problem with Save Garage (an error, a step that fails, or an edit that doesn't show in the game).
+description: Report a problem with Save Garage iOS (an error, a step that fails, or an edit that doesn't show in the game).
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. Please check the [troubleshooting guide](https://savegarage.dev/guide#troubleshooting) first: it covers every error message the app shows.
+        Thanks for taking the time to report this. Save Garage iOS is a modified version of Save Garage, not the official one: report problems with it here, not to Save Garage itself.
 
         **Never attach a save file or a backup.** A GTA VI save contains your PlayStation account ID. If a save is needed, we'll ask for it privately.
 
-        **Nobody from Save Garage will ask you to paste a command or run a script.** If a comment on an issue asks you to, it's malware. Don't run it, and report the comment.
+        **Nobody from Save Garage iOS will ask you to paste a command or run a script.** If a comment on an issue asks you to, it's malware. Don't run it, and report the comment.
   - type: input
     id: version
     attributes:

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified for Save Garage iOS by jasjudge, December 2026 (see MODIFICATIONS.md).
 """Pair once with a PS5 Data Transfer request, without starting a transfer.
 
 The console sends its own 0x91 request when the user selects this advertised

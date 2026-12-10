@@ -1,5 +1,6 @@
 # Save Garage - Copyright (C) 2026 CoreyLyu76 (gta6-save-editor) and NotHGM - GNU GPL v3; NotHGM's parts also carry
 # the additional terms in NOTICE. See LICENSE.
+# Modified for Save Garage iOS by jasjudge, December 2026 (see MODIFICATIONS.md).
 """Save Garage local service. The web UI only talks to the /api endpoints here; see docs/API.md."""
 import atexit, json, os, sys, subprocess, threading, time, shutil, struct, zipfile, sqlite3, mimetypes, re, traceback, ipaddress, math, secrets, hashlib, queue, filecmp, tempfile
 from contextlib import closing
@@ -7198,7 +7199,13 @@ def main():
     if open_ui:
         open_browser(url)
     UPDATER.start()
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:                      # Control-C in a terminal (Shellix passes it to the launcher and here)
+        srv.server_close()
+        kill_proc()
+        cleanup_session_pairings()
+        return
     if RESTART.is_set():                           # Restart now: free the port, then start again (installs the update)
         srv.server_close()
         kill_proc()

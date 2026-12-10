@@ -1,4 +1,7 @@
-# Contributing to Save Garage
+# Contributing to Save Garage iOS
+
+Save Garage iOS is a modified version of Save Garage, not the official one, and isn't made, checked or supported by
+NotHGM. Changes that aren't about running on iPhone and iPad belong in [Save Garage itself](https://github.com/NotHGM/save-garage).
 
 <!-- PR-PAUSE-START: delete from here to PR-PAUSE-END to reopen pull requests. -->
 > **Pull requests are paused.** New pull requests are on hold for now while we tighten these rules; issues and bug
@@ -17,15 +20,14 @@ strict. They are short, and every one of them is checked.
   browser, or to download a "fix" from a link in a comment.
 - Comments like that have been posted on our issues recently. They are malware. Don't run them. Report the comment and
   we'll delete it.
-- Download Save Garage only from [savegarage.dev](https://savegarage.dev) or the
-  [releases on this repository](https://github.com/NotHGM/save-garage/releases).
+- Get Save Garage iOS only from [shellix-repo](https://jasjudge.github.io/shellix-repo) or the
+  [releases on this repository](https://github.com/jasjudge/save-garage-ios/releases).
 
 ## Reporting a problem or asking for a feature
 
-- Use the [issue forms](https://github.com/NotHGM/save-garage/issues/new/choose). They ask for the version, how you
+- Use the [issue forms](https://github.com/jasjudge/save-garage-ios/issues/new/choose). They ask for the version, how you
   run Save Garage, where the save is from and which step went wrong, which is usually enough to find the cause.
-- Check the [troubleshooting guide](https://savegarage.dev/guide#troubleshooting) first. It covers every error message
-  the app shows.
+- Check [iPhone and iPad with Shellix](README.md#iphone-and-ipad-with-shellix) first.
 - **Never attach a save file or a backup.** A GTA VI save holds your PlayStation account ID. If a save is needed, it
   will be asked for privately. Hide account names in screenshots.
 - A security problem goes through [SECURITY.md](SECURITY.md), not a public issue.
