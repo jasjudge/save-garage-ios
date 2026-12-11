@@ -20,7 +20,7 @@ strict. They are short, and every one of them is checked.
   browser, or to download a "fix" from a link in a comment.
 - Comments like that have been posted on our issues recently. They are malware. Don't run them. Report the comment and
   we'll delete it.
-- Get Save Garage iOS only from [shellix-repo](https://jasjudge.github.io/shellix-repo) or the
+- Get Save Garage iOS only from [shellix-repo](https://shellix-repo.jasjudge.com) or the
   [releases on this repository](https://github.com/jasjudge/save-garage-ios/releases).
 
 ## Reporting a problem or asking for a feature

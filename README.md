@@ -9,7 +9,7 @@
   <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-7d2569?style=flat-square&labelColor=302b50"></a>
   <br>
   <a href="#iphone-and-ipad-with-shellix"><img alt="Platform: iPhone and iPad (Shellix), for PS5" src="https://img.shields.io/badge/platform-iPhone%20%26%20iPad%20%28Shellix%29%20%C2%B7%20PS5-7d2569?style=flat-square&labelColor=302b50"></a>
-  <a href="https://jasjudge.github.io/shellix-repo"><img alt="Packages: shellix-repo" src="https://img.shields.io/badge/packages-shellix--repo-fa2889?style=flat-square&labelColor=302b50"></a>
+  <a href="https://shellix-repo.jasjudge.com"><img alt="Packages: shellix-repo" src="https://img.shields.io/badge/packages-shellix--repo-fa2889?style=flat-square&labelColor=302b50"></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 > [!IMPORTANT]
 > **This is the iOS version of Save Garage.** It runs on iPhone and iPad inside
-> [Shellix](https://github.com/jasjudge/shellix), a Linux terminal app for iOS, and installs from the
+> [Shellix](https://shellix.jasjudge.com), a Linux terminal app for iOS, and installs from the
 > [shellix-repo](https://github.com/jasjudge/shellix-repo) package repository. See
 > [iPhone and iPad with Shellix](#iphone-and-ipad-with-shellix) to get started. It's a fork of
 > [NotHGM/save-garage](https://github.com/NotHGM/save-garage), not made or checked by NotHGM: ask about the iOS version
@@ -41,7 +41,7 @@ consumables and guns, stats, levels, the 100% checklist and more.
   See [Other platforms](#other-platforms-experimental).
 
 > [!IMPORTANT]
-> Save Garage iOS comes only from [shellix-repo](https://jasjudge.github.io/shellix-repo) and this repository's
+> Save Garage iOS comes only from [shellix-repo](https://shellix-repo.jasjudge.com) and this repository's
 > [Releases](https://github.com/jasjudge/save-garage-ios/releases) page. Its packages are signed with the shellix-repo
 > key, not Save Garage's release key: it is not made or checked by NotHGM. Official Save Garage releases come only
 > from [Save Garage's own Releases](https://github.com/NotHGM/save-garage/releases) page.
@@ -54,7 +54,7 @@ consumables and guns, stats, levels, the 100% checklist and more.
 
 ## iPhone and iPad with Shellix
 
-This fork runs Save Garage on an iPhone or iPad in [Shellix](https://github.com/jasjudge/shellix), the Linux terminal
+This fork runs Save Garage on an iPhone or iPad in [Shellix](https://shellix.jasjudge.com), the Linux terminal
 app for iOS. You edit in Safari on the same device, or in a browser on another device on the same Wi-Fi.
 
 ### Install
@@ -68,7 +68,7 @@ app for iOS. You edit in Safari on the same device, or in a browser on another d
 
    Or [build Shellix yourself](https://github.com/jasjudge/shellix#building-the-app) from its GitHub page.
 2. **Add the shellix-repo package repository** to Shellix. You only do this once: open
-   **[jasjudge.github.io/shellix-repo](https://jasjudge.github.io/shellix-repo)** on your iPhone or iPad and follow the
+   **[shellix-repo.jasjudge.com](https://shellix-repo.jasjudge.com)** on your iPhone or iPad and follow the
    steps there.
 3. **Install Save Garage iOS** in Shellix:
 
@@ -451,7 +451,7 @@ marks it "Experimental, not tested on a PS5 yet".
 - A PS5 with GTA VI (PPSA01547, PPSA38500 or PPSA29660). Tested with Save Garage iOS on system software 14.40, on an
   original PS5 with a disc drive. Save Garage on computers notes that on 14.40.00.05 send-back doesn't finish on some
   consoles yet ([#126](https://github.com/NotHGM/save-garage/issues/126)).
-- An iPhone or iPad with [Shellix](https://github.com/jasjudge/shellix) and Save Garage iOS (see
+- An iPhone or iPad with [Shellix](https://shellix.jasjudge.com) and Save Garage iOS (see
   [Install](#install)), on the **same Wi-Fi** as the PS5. Not guest Wi-Fi, which keeps devices apart.
 - An internet connection: decrypting and re-encrypting the save runs on the [GarlicSaves](https://garlicsaves.com) service.
 - A GarlicSaves account. Save Garage asks you to sign in to GarlicSaves once on each iPhone or iPad (see
@@ -498,7 +498,7 @@ won't load, delete it on the PS5, click **Put the originals back** and send agai
 ## Safety and security
 
 Save Garage iOS is **free and open source** under the GPL-3.0, so anyone can read exactly what it does. It comes from
-[shellix-repo](https://jasjudge.github.io/shellix-repo) or this repository's
+[shellix-repo](https://shellix-repo.jasjudge.com) or this repository's
 [Releases](https://github.com/jasjudge/save-garage-ios/releases) page only, signed with the shellix-repo key, and it
 isn't made or checked by NotHGM. The commands in [iPhone and iPad with Shellix](#iphone-and-ipad-with-shellix) are the
 only ones it needs. A zip, a "build" or a script posted anywhere else, or anyone who asks you to run a different
@@ -541,7 +541,7 @@ that model; the request carries nothing about you or your saves, and nothing is 
 other site is asked for anything. An item without a model is marked "No 3D model yet".
 
 **Updates.** Save Garage iOS never checks for updates by itself: `apk upgrade save-garage-ios` updates it, from
-[shellix-repo](https://jasjudge.github.io/shellix-repo). If you click the version button at the top of the page, it
+[shellix-repo](https://shellix-repo.jasjudge.com). If you click the version button at the top of the page, it
 asks GitHub for the latest official Save Garage release; that request carries nothing about you, your PS5 or your saves.
 If you click Download the key file (for saves from other platforms), it downloads that one file from GitHub; that
 request carries nothing about you or your saves either.
@@ -644,7 +644,7 @@ Save Garage iOS is updated by Shellix's package manager, not by itself. In Shell
 apk upgrade save-garage-ios
 ```
 
-That gets the newest version from [shellix-repo](https://jasjudge.github.io/shellix-repo), checked against the
+That gets the newest version from [shellix-repo](https://shellix-repo.jasjudge.com), checked against the
 shellix-repo key that the shellix-repo installer added to Shellix (`/etc/apk/keys/shellix-repo.rsa.pub`): `apk` won't
 install a package that key didn't sign. Run `apk update` first to see what's new, and stop Save Garage iOS (Control-C)
 before you upgrade. An update changes only the app's files in `/usr/share/save-garage-ios` and the `save-garage-ios`

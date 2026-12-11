@@ -26,5 +26,5 @@ Only the latest release gets security fixes. Update with `apk upgrade save-garag
 
 ## Downloads
 
-Get Save Garage iOS only from [shellix-repo](https://jasjudge.github.io/shellix-repo) or the
+Get Save Garage iOS only from [shellix-repo](https://shellix-repo.jasjudge.com) or the
 [releases on this repository](https://github.com/jasjudge/save-garage-ios/releases).
