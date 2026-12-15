@@ -49,6 +49,69 @@ STRAY PIERCINGS IN HER OUTFITS (1.52.0, presidentsdaughter, 6 Dec 2026: "if I'm 
   one she owns (a wardrobe row, 40) or one of STORY_PIERCINGS (16), so the outfit rule below takes nothing out of any of
   them; over the 61 distinct saves the repair plans exactly what 1.52.0's did.
 
+SHOP PIERCINGS (1.57.0, vitherenegade on Discord, 9 Dec 2026, 1.56.0 on PS5 14.40: "Piercings & hair changing upon
+  loading"; after this repair and the Remove button both, the piercings were back once the game loaded)
+  Lucia's piercings come in two forms. The game's own ear piercings (4f4a1246 and the like) are wardrobe-list (list 4)
+  rows like garments, worn through an outfit; the face piercings the shop sells (the catalogue's 28 main-list
+  piercings, all of presidentsdaughter's six and 8875e24c among them) are main-list (list 1) rows at
+  slotid_wardrobe_piercing 5f8d7725 under the wardrobe, like make-up and tattoos, and are worn as a kit in her looks.
+  The 1.51.0 and 1.52.0 counts above ("no wardrobe row") read the wardrobe list only. Over the 178 distinct saves
+  found on the development machine (read only, 9 Dec 2026; the scan scripts stay outside the repository):
+  * 27 hold main-list piercing rows for her: 13 all 28 (an older "Add everything", which takes the piercings
+    category), the rest 1 to 5. In the 10 saves with a few rows and the kits in her looks, every kit has its row (a
+    piercing bought at the shop: the row plus the kit in each look, as a tattoo is written). The stray ones (in her
+    looks with no outfit or purchase behind them) are in saves with all 28 rows: presidentsdaughter's two (8875e24c)
+    and one more (six); the other two saves with such kits have an inventory that can't be read.
+  * A save the game wrote after "Add everything" holds the 28 rows and none of their kits, so the game doesn't put an
+    owned face piercing on at every load; what puts one on later isn't known (the reports say a hair change). The
+    wardrobe research's PS5 notes say whole batches of added piercing (and hair, make-up, nail) rows blocked changing
+    those in the game, and taking them out fixed it, which fits "even if I had removed them".
+  * This repair takes their kits out of her looks and outfits and leaves the rows; the Remove button left every
+    piercing row (REMOVABLE_KINDS had no piercings), so after both the save still held the 28 rows. From 1.57.0
+    items.remove takes the catalogue's main-list piercing rows out too, each with its kits in every record of hers
+    (take_out below; the row drop and the kit cut are the writes those two tools already make and were tested on a
+    PS5 with); the page marks that part experimental. The game's ear piercings (list 4) are never taken out that way.
+  Still left alone, by design or for lack of evidence (what a PS5 capture would have to check):
+  * a piercing she owns in list 4 stays in every outfit, and in her looks while it is in the outfit she has on (79 of
+    the 178 saves keep one in an outfit after this repair; an "Add everything" save owns most of her 19);
+  * the outfit she has on when it holds her head (a game slot with her face and body, as 9d26590d in some saves):
+    it counts as a look, so nothing in it is taken out and it shields the same piercings in her other looks;
+  * PreferredActiveOutfitSlot (different from ActiveOutfitSlot in 7 of the 178 saves) isn't read;
+  * ScriptAppearanceDirector (20c37cf5), whose AppearanceDirectorSlotSaveData keeps kits per character slot: an owned
+    ear piercing (02d135cb) of hers sits in slot 1 in 2 saves (one playthrough). Nothing in Save Garage reads or
+    writes that section; whether the game puts those kits back on at a load isn't known.
+  Nothing else holds a piercing of hers in those saves: not the entry's $0xcabbe057 (worn hats and glasses), not
+  RPGData, not another section.
+
+PIERCINGS THAT COME BACK UNDER ANOTHER CHARACTER'S FACE (1.62.0, piercebuy; GitHub #400, XAgarthaX, PS5, 1.61.0)
+  With the Vicki or Mandy look written on Lucia by Save Garage, a piercing she then bought in the game and took off
+  again in the game's studio was back after every save and reload; with her own look it stayed off, and "Remove Lucia's
+  hair, make-up and tattoos" cleared it. 1.61.0 and 1.61.1 take her piercings out of the look records when a look is
+  written (charlooks.py THE PLAYER'S SHOP PIERCINGS), so only a piercing bought afterwards does this.
+  What the saves on the development machine show (102 distinct appearance sections of saves/, backups/, research/,
+  14 Dec 2026, read only; the scan scripts stay outside the repository):
+  * a piercing bought at the shop is a main-list row and a kit in each look record that holds her head (3db5f65a,
+    2750d0b2, 13cbed55: saves/SARC0009, DECRYPTED.zip SARC0000, the 20261206 download's SARC0001); never in the outfit
+    she has on (9d26590d) or a saved outfit, in any game-written save. 13cbed55 isn't always kept in step: in the four
+    own-look slots of the MANDY download five bought piercings sit in 3db5f65a and 2750d0b2 and not in 13cbed55, an
+    older copy of her look with other clothes and nails in it;
+  * taken off with her own face, it goes from every record: rows with no kit anywhere (the 20261206 download's
+    SARC0000, 0002, 0003: five rows each, no kit; DECRYPTED.zip SARC0000: 2fed94f6), the state this tool leaves;
+  * with another character's face on, the outfit she has on (9d26590d) holds that face too (every NPC look save, the
+    game-written working ones included), so it counts as one of her looks. No save on hand has a piercing bought with
+    such a look on, so which record the studio clears then isn't known: most likely only the one it takes for the look
+    she wears (that outfit, or 3db5f65a), while the others keep the kit and the game draws it again at the next load.
+  So the way out doesn't depend on which record that is: take_piercings takes every shop face piercing (main list,
+  charlooks.shop_piercing) out of every record of hers, the outfits included as take_out does, and every piercing
+  (charlooks.look_piercing, the game's ear piercings of list 4 too) out of the look records that hold a head (hers or
+  another character's), as a look with another face does when it is written. The outfit she has on and the saved
+  outfits keep their list-4 earrings (her outfits; she can take them off in the game), and the story outfits' own
+  earrings (STORY_PIERCINGS) are never shop piercings. Her rows stay: she still owns the piercings, as after a take-off
+  in the game, so the studio can put one on again. Hair, make-up, tattoos and the rest stay byte for byte (the same cut
+  as take_out). It works on a save written by any version. Experimental: not tested on a console yet. Writing the NPC
+  look in a way that would stop the game putting a later piercing back would need to know that record; nothing on hand
+  shows it, so the look write is left as 1.61.1 made it.
+
 WHAT IT CHANGES ({'lucia': {'repair': true}}, through storyhair.apply, before any story hairstyle in the same edit)
   Only Lucia's own game records (never Jason):
   * in a look (a record that holds a hair kit or her head kit): a piercing kit (an item-catalogue piercing, or a garment
@@ -289,3 +352,222 @@ def apply(b, who='lucia'):
         log.append({'what': FEATURE, 'feature': FEATURE, 'character': who, 'label': 'Story hairstyle back to its base state (%s)' % P.NAME[who],
                     'from': len(base), 'to': 0, 'records': sorted({'%08x' % sl for sl, _ in base})})
     return out, log
+
+
+def take_out(b, who, ids):
+    """1.57.0 (vitherenegade): the kits of these piercings out of every record of `who` that holds one (her looks, the
+    saved-outfit slots, the game's outfit records and the one she has on), for items.remove when it takes their
+    main-list rows out (see SHOP PIERCINGS above), so none stays on her with no row left. ids: the items of the rows it
+    takes out (catalogue piercings at slotid_wardrobe_piercing); the story outfits' and bundled outfits' own piercings
+    (story_piercings) are never taken out. The same cut as apply's (a kit with its comma, every other byte kept), read
+    back the same way: the section must parse to the old one less exactly those kits, the other sections must be
+    unchanged and no such kit may be left. -> (bytes, [(record, kit)]); (b, []) when no record holds one or the
+    character has no look entry (nothing can be worn then). A record holding one that isn't written the game's way is
+    look_layout (its slot as the detail), a section that can't be read hair_layout, a failed read-back verify_failed:
+    nothing is written."""
+    ids = set(ids) - story_piercings(who)
+    if not ids:
+        return b, []
+    s = fl.Save(b)
+    try:
+        t = s.text(H.LOOKS)
+    except Exception as e:                                       # no PlayerAppearance section at all
+        raise H._layout('records_layout') from e
+    try:
+        m = _entry(t, who)
+    except fl.FeatureError as e:
+        if getattr(e, 'detail', None) == 'entry_missing':
+            return b, []
+        raise
+    if H.K_SAVED not in m or t[m[H.K_SAVED][0]] != ord('['):
+        raise H._layout('records_layout')
+    hexes = [b'%08x' % h for h in ids]
+    found, gone = [], []
+    for ra, rz in fl.elements(t, m[H.K_SAVED][0]):
+        holds = any(x in t[ra:rz] for x in hexes)
+        if not holds:
+            continue
+        rm = {k: (vs, ve) for k, vs, ve in fl.members(t, ra)} if t[ra] == ord('{') else {}
+        key = re.fullmatch(rb'"0x([0-9a-f]{8})"', t[slice(*rm.get('$key', (0, 0)))])
+        if not key or H.K_KITS not in rm or t[rm[H.K_KITS][0]] != ord('['):
+            raise fl.FeatureError('look_layout', key.group(1).decode() if key else None)
+        slot, keep, drop = int(key.group(1), 16), [], []
+        for ka, kz in fl.elements(t, rm[H.K_KITS][0]):
+            k = H.KIT.fullmatch(t[ka:kz])
+            if k and int(k.group(1), 16) in ids:
+                drop.append(int(k.group(1), 16))
+            elif not k and any(x in t[ka:kz] for x in hexes):
+                raise fl.FeatureError('look_layout', '%08x' % slot)
+            else:
+                keep.append(t[ka:kz])
+        if drop:
+            found.append((rm[H.K_KITS], b'[' + b','.join(keep) + b']'))
+            gone += [(slot, h) for h in drop]
+    if not found:
+        return b, []
+    t2 = t
+    for (x, y), new in sorted(found, key=lambda f: -f[0][0]):
+        t2 = t2[:x] + new + t2[y:]
+    try:                                                         # the read-back: the old section less exactly those kits
+        exp, got = json.loads(t), json.loads(t2)
+        e = next(x for x in exp[fl.CODE][fl.key(H.LOOKS)][H.K_OUTFITS] if x.get('$key') == '0x%08x' % P.OUTFIT_KEY[who])
+        for r in e[H.K_SAVED]:
+            if isinstance(r, dict) and isinstance(r.get(H.K_KITS), list):
+                r[H.K_KITS] = [k for k in r[H.K_KITS] if not (isinstance(k, dict) and set(k) == {P.K_KIT, P.K_KIT_STATE}
+                                                              and int(k[P.K_KIT]['$data'], 16) in ids)]
+        ok = exp == got and not take_out_left(t2, who, ids)
+    except (ValueError, KeyError, TypeError, StopIteration):
+        ok = False
+    if not ok:
+        raise fl.FeatureError('verify_failed')
+    s.set_text(H.LOOKS, t2)
+    out = s.build()
+    s2, s0 = fl.Save(out), fl.Save(b)
+    if len(s0.secs) != len(s2.secs) or any(x != y for i, (x, y) in enumerate(zip(s0.secs, s2.secs)) if i != s0.index(H.LOOKS)):
+        raise fl.FeatureError('verify_failed')
+    return out, gone
+
+
+def take_out_left(t, who, ids):
+    """[(record, kit)] of these kits still in a record of `who` in the PlayerAppearance text t (take_out's read-back)."""
+    doc = json.loads(t)
+    e = next(x for x in doc[fl.CODE][fl.key(H.LOOKS)][H.K_OUTFITS] if x.get('$key') == '0x%08x' % P.OUTFIT_KEY[who])
+    return [(r.get('$key'), k[P.K_KIT]['$data']) for r in e[H.K_SAVED] if isinstance(r, dict) and isinstance(r.get(H.K_KITS), list)
+            for k in r[H.K_KITS] if isinstance(k, dict) and P.K_KIT in k and int(k[P.K_KIT]['$data'], 16) in ids]
+
+
+# ---------------------------------------------------------------- 1.62.0 (piercebuy): every piercing out of the looks
+PIERCE_FEATURE = 'lookpiercings'
+
+
+def pierce_plan(t, who='lucia'):
+    """1.62.0 (piercebuy, GitHub #400; PIERCINGS THAT COME BACK UNDER ANOTHER CHARACTER'S FACE above): [(record,
+    (start, end) of its kits list text, the new text, [(kit, state)] taken out, 'look' | 'outfit')] for take_piercings,
+    records with nothing to take out left out. A look is a record that holds a head (charlooks.is_head: hers, or another
+    character's written by a look) other than the outfit she has on and the saved-outfit slots; every piercing goes from
+    it (charlooks.look_piercing). Every other record (the outfit she has on, the saved outfits, the game's outfit records)
+    loses its shop face piercings only (charlooks.shop_piercing). A record to change that holds a kit not written the
+    game's way is look_layout (its slot as the detail); a section that can't be read hair_layout. [] when the character
+    has no look entry."""
+    import charlooks as L                                        # (charlooks imports items, which imports this module)
+    try:
+        m = _entry(t, who)
+    except fl.FeatureError as e:
+        if getattr(e, 'detail', None) == 'entry_missing':
+            return []
+        raise
+    except (KeyError, IndexError, ValueError) as e:
+        raise H._layout('records_layout') from e
+    if H.K_SAVED not in m or t[m[H.K_SAVED][0]] != ord('['):
+        raise H._layout('records_layout')
+    out = []
+    for ra, _ in fl.elements(t, m[H.K_SAVED][0]):
+        if t[ra] != ord('{'):
+            continue
+        rm = {k: (vs, ve) for k, vs, ve in fl.members(t, ra)}
+        key = re.fullmatch(rb'"0x([0-9a-f]{8})"', t[slice(*rm.get('$key', (0, 0)))])
+        if not key or H.K_KITS not in rm or t[rm[H.K_KITS][0]] != ord('['):
+            continue
+        slot = int(key.group(1), 16)
+        kits = [(t[ka:kz], L.KIT.fullmatch(t[ka:kz])) for ka, kz in fl.elements(t, rm[H.K_KITS][0])]
+        names = [k.group(1).decode() for _, k in kits if k]
+        where = 'look' if (slot != L.WORN and slot not in L.OUTFIT_SLOTS and any(L.is_head(who, k) for k in names)) else 'outfit'
+
+        def goes(k):
+            return L.shop_piercing(k) or (where == 'look' and L.look_piercing(k))
+        keep, gone, odd = [], [], False
+        for text, k in kits:
+            if k and goes(k.group(1).decode()):
+                gone.append((int(k.group(1), 16), int(k.group(2), 16)))
+            else:
+                odd = odd or not k
+                keep.append(text)
+        if not gone:
+            continue
+        if odd:                                                  # a record to change holding a kit not in the game's form
+            raise fl.FeatureError('look_layout', '%08x' % slot)
+        out.append((slot, rm[H.K_KITS], b'[' + b','.join(keep) + b']', gone, where))
+    return out
+
+
+def pierce_count(b, who='lucia'):
+    """How many piercing kits take_piercings would take out of the character's records (0 when none, or when the save
+    can't be read that far: the page then offers nothing). Read only."""
+    try:
+        return sum(len(g) for _, _, _, g, _ in pierce_plan(fl.Save(b).text(H.LOOKS), who))
+    except Exception:                                            # no section, a layout the plan refuses: nothing offered
+        return 0
+
+
+def take_piercings(b, who='lucia'):
+    """-> (bytes, log). Every piercing out of the character's look records and the shop face piercings out of every
+    record (pierce_plan), as the module docstring says; the inventory and every other section byte for byte. Read back:
+    the section must parse to the old one less exactly those kits, the other sections must be unchanged, and a new plan
+    on the result must find nothing, or nothing is written (verify_failed). (b, []) when there is nothing to take out."""
+    s = fl.Save(b)
+    try:
+        t = s.text(H.LOOKS)
+    except Exception as e:                                       # no PlayerAppearance section at all
+        raise H._layout('records_layout') from e
+    found = pierce_plan(t, who)
+    if not found:
+        return b, []
+    t2 = t
+    for _, (x, y), new, _, _ in sorted(found, key=lambda f: -f[1][0]):
+        t2 = t2[:x] + new + t2[y:]
+    try:                                                         # the read-back: the old section less exactly those kits
+        exp, got = json.loads(t), json.loads(t2)
+        e = next(x for x in exp[fl.CODE][fl.key(H.LOOKS)][H.K_OUTFITS] if x.get('$key') == '0x%08x' % P.OUTFIT_KEY[who])
+        by = {sl: list(g) for sl, _, _, g, _ in found}
+        for r in e[H.K_SAVED]:
+            if not (isinstance(r, dict) and isinstance(r.get(H.K_KITS), list) and isinstance(r.get('$key'), str)):
+                continue
+            left = by.pop(int(r['$key'], 16), None)
+            if left is None:
+                continue
+            kept = []
+            for k in r[H.K_KITS]:
+                hs = (int(k[P.K_KIT]['$data'], 16), int(k[P.K_KIT_STATE]['$data'], 16)) if isinstance(k, dict) and set(k) == {P.K_KIT, P.K_KIT_STATE} else None
+                if hs in left:
+                    left.remove(hs)
+                else:
+                    kept.append(k)
+            if left:
+                raise ValueError('kit not found')
+            r[H.K_KITS] = kept
+        ok = not by and exp == got and pierce_plan(t2, who) == []
+    except (ValueError, KeyError, TypeError, StopIteration, fl.FeatureError):
+        ok = False
+    if not ok:
+        raise fl.FeatureError('verify_failed')
+    s.set_text(H.LOOKS, t2)
+    out = s.build()
+    s2, s0 = fl.Save(out), fl.Save(b)
+    if len(s0.secs) != len(s2.secs) or any(x != y for i, (x, y) in enumerate(zip(s0.secs, s2.secs)) if i != s0.index(H.LOOKS)):
+        raise fl.FeatureError('verify_failed')
+    if s2.text(H.LOOKS) != t2:
+        raise fl.FeatureError('verify_failed')
+    gone = [(sl, h) for sl, _, _, g, _ in found for h, _ in g]
+    return out, [{'what': PIERCE_FEATURE, 'feature': PIERCE_FEATURE, 'character': who,
+                  'label': 'Piercings taken out of every look record (%s)' % P.NAME[who], 'from': len(gone), 'to': 0,
+                  'kits': sorted({'%08x' % h for _, h in gone}), 'records': sorted({'%08x' % sl for sl, _ in gone}),
+                  'experimental': True}]
+
+
+def apply_piercings(b, edit):
+    """{'experimental': True, 'lucia': True, 'jason': True} (the page's lookPiercings, from NPC swap and Character looks)
+    -> (bytes, log): take_piercings for each character asked for. bad_request for another shape, experimental_off without
+    the flag. The same edit again changes nothing."""
+    if not isinstance(edit, dict) or set(edit) - {'experimental', 'lucia', 'jason'}:
+        raise fl.FeatureError('bad_request')
+    if edit.get('experimental') is not True:
+        raise fl.FeatureError('experimental_off')
+    log = []
+    for who in ('lucia', 'jason'):
+        if who not in edit:
+            continue
+        if edit[who] is not True:
+            raise fl.FeatureError('bad_request')
+        b, wlog = take_piercings(b, who)
+        log += wlog
+    return b, log

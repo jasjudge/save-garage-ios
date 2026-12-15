@@ -1,4 +1,5 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
+# Modified for Save Garage iOS by jasjudge, December 2026 (see MODIFICATIONS.md).
 """1.56.0, GitHub #200: "Use my own jailbroken PS5 (GarlicTransfer helper)" on the Sign in step. The player's own PS5,
 running GarlicTransfer's save helper (engine/localworker.py), gives the transfer keys and does the save crypto, asked
 first ("Use it first": GarlicSaves, then Save Garage's relay, step in when it fails) or only when GarlicSaves is busy
@@ -29,7 +30,7 @@ from test_key_backup import LOCAL, REMOTE, FakeRelayKeys, ask, slow_garlic  # no
 
 TOKEN = 'ab' * 32
 OWN = b'O' * 40
-LANGS = ('ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'zh-CN')
+LANGS = ('ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'zh-CN', 'zh-TW', 'tr')
 
 
 def snapshot():
@@ -635,7 +636,7 @@ class Page(unittest.TestCase):
              'The key port must be a whole number from {0} to {1}.', 'The job port must be a whole number from {0} to {1}.',
              'In use: Save Garage asks your PS5 first, and GarlicSaves steps in when it fails.',
              'In use: your PS5 steps in when GarlicSaves is busy, slow or down.',
-             'This copy of Save Garage uses your PS5 for the transfer keys only, so decrypting and encrypting saves stay with GarlicSaves. With an official Save Garage download and the key file (Other platforms), your PS5 does those too.',
+             'This copy of Save Garage uses your PS5 for the transfer keys only, so decrypting and encrypting saves stay with GarlicSaves. With the key file (Other platforms, Download the key file), your PS5 does those too.',
              'Saved. It is used from now on, no restart needed.',
              'The helper speaks plain TCP, without encryption or a password, so use it on your home network only.',
              'How to start the helper on your PS5 (GarlicTransfer’s README)',

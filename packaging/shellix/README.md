@@ -23,6 +23,12 @@ The engine turns this on when `/proc/ish` exists, or when `SAVEGARAGE_SHELLIX=1`
   passes the address in `SAVEGARAGE_LAN_HOSTS` so the engine's host check accepts it. Opening local files, backups and
   the Xbox features still works only on the device itself. `save-garage-ios --local-only` turns this off.
 - There are no automatic update checks, because `apk upgrade` updates it.
+- `--local-encryption` / `--encryption-ps5 IP` write the page's own worker setting into `config.json`
+  (`"worker": {"mode": "local", "host": IP, "keyPort": 9022, "jobPort": 9023, "use": "first"}`, mode 600, the rest of
+  the file kept), download the key file into `xbox/keys.json` when it is missing (the engine's `xboxsave` checks it),
+  and run the engine's `localworker.diagnose` on the helper before starting. `--no-local-encryption` removes the
+  setting and keeps the address as `workerLast`, as the page does. With the key file, the engine lets the user's own
+  PS5 do the save crypto in this version without an official build's token.
 
 ## Running it from a checkout
 

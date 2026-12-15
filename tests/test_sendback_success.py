@@ -295,9 +295,11 @@ class Page(unittest.TestCase):
 
     def test_the_ps5_did_not_take_the_save_comes_first(self):
         render = body('function renderJob(')
-        self.assertIn("${noFiles ? uploadNoFilesHelp(job.hint) : ''}", render)
+        self.assertIn("${noFiles ? uploadNoFilesHelp(refusal.hint, refusal) : ''}", render)   # keynote-157: it stays after a reconnect
         self.assertLess(render.index('uploadNoFilesHelp'), render.index('stageList(job)'))
-        self.assertIn('&& !noFiles ? `<div class="callout"><strong>${NO_POWER}', render)
+        # consettings-161: User data only first, then the power button, both only while no stop before any file is shown
+        self.assertIn('&& !noFiles ? `<div class="callout danger user-data-only" role="note"><strong>${USER_DATA_ONLY}', render)
+        self.assertIn('<div class="callout"><strong>${NO_POWER}', render)
         self.assertIn('The PS5 didn’t take the save', body('function uploadNoFilesHelp('))
 
     def test_the_stall_card(self):

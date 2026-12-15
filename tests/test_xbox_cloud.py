@@ -1,3 +1,4 @@
+# Modified for Save Garage iOS by jasjudge, December 2026 (see MODIFICATIONS.md).
 """Synthetic cloud protocol and editor round trips; never contacts Xbox or uses player data."""
 import copy
 import hashlib
@@ -355,9 +356,9 @@ class SecurityFixes(unittest.TestCase):
 
     def test_cloud_writes_need_confirmation_and_windows(self):
         c = Controller(app)
-        with self.assertRaises(app.Fail) as e:
-            c.dispatch('upload', {'confirmed': True})
-        if os.name != 'nt':
+        if os.name != 'nt':     # on Windows a confirmed upload is let through and starts a real job (GitHub #280)
+            with self.assertRaises(app.Fail) as e:
+                c.dispatch('upload', {'confirmed': True})
             self.assertEqual(e.exception.code, 'xbox_windows_required')
         fake_os = SimpleNamespace(name='nt', startfile=lambda p: None)
         with patch('xbox_cloud.controller.os', fake_os):
@@ -405,7 +406,7 @@ class WayBackText(unittest.TestCase):
         self.assertNotIn('back onto an Xbox console yet', app_js)
         self.assertIn("window.SGPlatformChoice?.isSupported() === true", app_js)
         files = sorted((self.REPO / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 12)
+        self.assertEqual(len(files), 14)
         for s in self.EN:
             self.assertIn(s, app_js)
             for f in files:
@@ -415,10 +416,12 @@ class WayBackText(unittest.TestCase):
                 self.assertFalse(any('back onto an Xbox console yet' in k for k in d), f.name)
 
     def test_readme(self):
-        readme = (self.REPO / 'README.md').read_text(encoding='utf-8')
+        readme = ' '.join((self.REPO / 'README.md').read_text(encoding='utf-8').split())   # wrapped lines read as one
+        if 'Save Garage iOS' in readme:     # the iOS README: Xbox cloud saves need Windows, so it leaves them out
+            self.skipTest('Save Garage iOS has no Xbox cloud saves')
         self.assertNotIn("can't go back onto an Xbox console yet", readme)
-        # 1.50.0: saving back to an Xbox works on Windows, said near the top and in Other platforms, with the steps
-        self.assertIn('- **Xbox Series, back to the Xbox (Windows, experimental, new in 1.50.0):** saving back to an Xbox now works.', readme)
+        # 1.50.0: saving back to an Xbox works on Windows, said in Other platforms, with the steps (the 1.57.0 README
+        # rewrite dropped the old per-version "new in 1.50.0" list)
         self.assertIn('- **Back to an Xbox (Windows, experimental, tested by players):** saving back to an Xbox works on '
                       'Windows.', readme)
         self.assertIn('choose **Xbox Series X|S**; sign in through the Xbox app', readme)
@@ -436,7 +439,9 @@ class WayBackText(unittest.TestCase):
         tag = 'Experimental, tested by players, Windows only'
         note = ('Tested on Xbox by players: LotteWS on an Xbox Series X; NeoK182 on Windows x64, whose money edits and '
                 '1010 x Grotti Collab re-offer worked; jays8043, whose 1010 x Grotti Collab event worked through the '
-                'send-back to Xbox; and other players who report that it works.')
+                'send-back to Xbox; ViolenTech, whose heavily edited PS5 save (100% story, body changes, outfits, '
+                'the Vicki look) loaded on a stock Xbox through Open a save from this computer; and other players who '
+                'report that it works.')
         self.assertIn(tag, js)
         self.assertIn(tag, choice)
         self.assertIn(note, js)

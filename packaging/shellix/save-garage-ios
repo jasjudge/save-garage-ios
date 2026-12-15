@@ -7,7 +7,11 @@
 Asks for the PS5's IP address (iOS doesn't let Shellix search the network for it), checks that the PS5 answers and
 that the ports it needs are free, keeps Shellix running in the background, then starts the editor on
 http://127.0.0.1:7283 for Safari, and on the device's Wi-Fi address for a browser on another device (--local-only: not).
+With --local-encryption, a jailbroken PS5 of the user's own (GarlicTransfer's helper) decrypts and encrypts saves in
+place of GarlicSaves: the launcher saves that in Save Garage's config.json, fetches the key file it needs, and checks
+that the helper answers.
 """
+import hashlib
 import ipaddress
 import json
 import os
@@ -16,6 +20,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 APP = Path(os.environ.get('SAVEGARAGE_HOME', '/usr/share/save-garage-ios'))
@@ -23,6 +28,9 @@ SHARE = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share'
 DATA = Path(os.environ.get('SAVEGARAGE_DATA') or SHARE / 'save-garage-ios')
 OLD_DATA = SHARE / 'SaveGarage'      # where the package called save-garage (1.56.0-r0 and r1) kept its data
 SETTINGS = DATA / 'shellix.json'
+CONFIG = DATA / 'config.json'       # Save Garage's own settings (the sign-in too): mode 600
+KEY_FILE = DATA / 'xbox' / 'keys.json'
+HELPER_PORTS = (9022, 9023)         # GarlicTransfer's helper on a jailbroken PS5: keys, save jobs
 KEEPALIVE = Path('/proc/ish/keepalive')
 DEFAULT_KEEPALIVE = 3600            # seconds; `keepalive` in Shellix, build 817 and later on iOS 26 and later
 
@@ -45,7 +53,16 @@ http://127.0.0.1:7283 for Safari on this iPhone or iPad.
   --skip-check       don't check that the PS5 answers before starting
   --local-only       open the editor on this iPhone or iPad only (not from
                      another device on the same Wi-Fi)
-  -h, --help         show this"""
+  -h, --help         show this
+
+Local encryption (your own jailbroken PS5 instead of GarlicSaves):
+  --local-encryption      your jailbroken PS5, running GarlicTransfer's helper,
+                          decrypts and encrypts saves. Asks for its IP address
+                          (it can be the PS5 you play on or another one), and
+                          gets the key file it needs. Stays on until turned off.
+  --encryption-ps5 IP     that PS5's address, e.g. 192.168.1.60 (turns local
+                          encryption on without asking)
+  --no-local-encryption   turn it off again: GarlicSaves decrypts and encrypts"""
 
 
 def say(text=''):
@@ -185,8 +202,161 @@ def keepalive_stop():
         pass
 
 
+def engine_module(name):
+    """A module of Save Garage's engine (the key file and helper checks are the app's own)."""
+    for d in ('engine', 'vendor'):
+        if str(APP / d) not in sys.path:
+            sys.path.insert(0, str(APP / d))
+    return __import__(name)
+
+
+def read_config():
+    """Save Garage's config.json: a dict, {} when there is none, or None when it can't be read (then it is left alone:
+    Save Garage sets an unreadable one aside itself)."""
+    try:
+        cur = json.loads(CONFIG.read_text('utf-8'))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        return None
+    return cur if isinstance(cur, dict) else None
+
+
+def write_private(path, data):
+    """Write a file whole, readable by its owner only (mode 600), as Save Garage writes config.json."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name('.%s.%d.tmp' % (path.name, os.getpid()))
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(data if isinstance(data, bytes) else data.encode('utf-8'))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def worker_setting(cfg):
+    w = (cfg or {}).get('worker')
+    return w if isinstance(w, dict) and w.get('host') else None
+
+
+def set_worker(host):
+    """Save the jailbroken PS5 in config.json as the page's "Use my own jailbroken PS5" does: asked first. Whether it
+    was saved."""
+    cfg = read_config()
+    if cfg is None:
+        say('Save Garage\'s settings file can\'t be read, so local encryption wasn\'t saved. Start Save Garage iOS once,')
+        say('then set it on the page: Sign in > Use my own jailbroken PS5.')
+        return False
+    cfg['worker'] = {'mode': 'local', 'host': host, 'keyPort': HELPER_PORTS[0], 'jobPort': HELPER_PORTS[1], 'use': 'first'}
+    cfg.pop('workerLast', None)
+    write_private(CONFIG, json.dumps(cfg, indent=2))
+    return True
+
+
+def clear_worker():
+    """Turn local encryption off, keeping the address for next time as the page does (workerLast)."""
+    cfg = read_config()
+    w = worker_setting(cfg)
+    if not w:
+        return
+    cfg.pop('worker', None)
+    cfg['workerLast'] = {k: w[k] for k in ('host', 'keyPort', 'jobPort', 'use') if k in w}
+    write_private(CONFIG, json.dumps(cfg, indent=2))
+
+
+def ask_helper_ip(default):
+    if not sys.stdin.isatty():
+        return default
+    say('Your jailbroken PS5 runs GarlicTransfer\'s helper. It can be the PS5 you play on or another one.')
+    while True:
+        try:
+            got = input('Jailbroken PS5 IP address [%s]: ' % default).strip()
+        except EOFError:
+            got = ''
+        if not got:
+            return default
+        ip = valid_helper_ip(got)
+        if ip:
+            return ip
+        say('That isn\'t a home network address like 192.168.1.60. Try again.')
+
+
+def valid_helper_ip(text):
+    """A PS5 address on the home network (Save Garage only talks to the helper there), or None."""
+    ip = valid_ip(text)
+    return ip if ip and ipaddress.IPv4Address(ip).is_private else None
+
+
+def fetch_key_file():
+    """Download the key file as the page's Download the key file does (the published file at a fixed version, checked
+    byte for byte, nothing in it run) and keep its values. None if it worked, else why not."""
+    try:
+        xs = engine_module('xboxsave')
+        req = urllib.request.Request(xs.KEYS_SOURCE_URL, headers={'User-Agent': 'SaveGarageIOS', 'Accept': 'text/plain'})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = r.read(xs.MAX_KEY_FILE + 1)
+        if len(data) > xs.MAX_KEY_FILE or hashlib.sha256(data).hexdigest() != xs.KEYS_SOURCE_SHA256:
+            return 'the downloaded file isn\'t the one expected'
+        write_private(KEY_FILE, xs.keys_json(xs.parse_keys(data)))
+        return None
+    except Exception as e:
+        return str(e) or type(e).__name__
+
+
+def key_file_ok():
+    try:
+        engine_module('xboxsave').parse_keys(KEY_FILE.read_bytes())
+        return True
+    except Exception:
+        return False
+
+
+def check_helper(host):
+    """Save Garage's own Test connection: the helper's two ports. (ok, what to say)."""
+    try:
+        r = engine_module('localworker').diagnose(host, *HELPER_PORTS)
+    except Exception as e:
+        return False, 'couldn\'t check it (%s)' % (str(e) or type(e).__name__)
+    if r.get('ok'):
+        return True, 'its helper answered on TCP %d and %d' % HELPER_PORTS
+    why = {'refused': 'nothing listens there: is the helper running?', 'timeout': 'no answer: is the PS5 on, not in rest mode?',
+           'not_helper': 'something else answered, not GarlicTransfer\'s helper'}
+    return False, why.get(r.get('jobsWhy') or r.get('keysWhy'), r.get('error') or 'no answer')
+
+
+def local_encryption(o, ps5_ip):
+    """Apply --local-encryption, --encryption-ps5 and --no-local-encryption, then say how saves are decrypted."""
+    if o['crypto'] is False:
+        clear_worker()
+    elif o['crypto']:
+        current = worker_setting(read_config())
+        host = o['cryptoIp'] or ask_helper_ip((current or {}).get('host') or ps5_ip)
+        if not set_worker(host):
+            return
+    w = worker_setting(read_config())
+    if not w:
+        if o['crypto'] is False:
+            say('Local encryption is off: GarlicSaves decrypts and encrypts your saves.')
+        return
+    say('Local encryption: your jailbroken PS5 at %s decrypts and encrypts your saves.' % w['host'])
+    if not key_file_ok():
+        say('  Getting the key file it needs (from GitHub) ...')
+        why = fetch_key_file()
+        if why:
+            say('  Couldn\'t get the key file (%s).' % why)
+            say('  Get it on the page later: Other platforms > Download the key file. Until then your PS5 gives the')
+            say('  transfer keys only, and GarlicSaves decrypts and encrypts.')
+        else:
+            say('  Key file ready.')
+    ok, what = check_helper(w['host'])
+    say('  %s: %s' % ('Ready' if ok else 'Not ready', what))
+    if not ok:
+        say('  Until it answers, GarlicSaves does the work if you are signed in. Turn it off: --no-local-encryption')
+
+
 def options(argv):
-    o = {'ip': None, 'port': 7283, 'keepalive': DEFAULT_KEEPALIVE, 'check': True, 'lan': True}
+    o = {'ip': None, 'port': 7283, 'keepalive': DEFAULT_KEEPALIVE, 'check': True, 'lan': True, 'crypto': None,
+         'cryptoIp': None}
     args = list(argv)
     while args:
         a = args.pop(0)
@@ -199,6 +369,15 @@ def options(argv):
             o['check'] = False
         elif a == '--local-only':
             o['lan'] = False
+        elif a == '--local-encryption':
+            o['crypto'] = o['crypto'] or True
+        elif a == '--no-local-encryption':
+            o['crypto'], o['cryptoIp'] = False, None
+        elif a == '--encryption-ps5':
+            ip = valid_helper_ip(args.pop(0)) if args else None
+            if not ip:
+                raise SystemExit('--encryption-ps5 needs the PS5\'s home network address, like 192.168.1.60')
+            o['crypto'], o['cryptoIp'] = True, ip
         elif a in ('--port', '--keepalive'):
             if not args or not args[0].isdigit():
                 raise SystemExit('%s needs a number\n\n%s' % (a, USAGE))
@@ -255,6 +434,9 @@ def main():
             ip = valid_ip(again) or ip
     settings['ps5Ip'] = ip
     save_settings(settings)
+    DATA.mkdir(parents=True, exist_ok=True)
+    say()
+    local_encryption(o, ip)
 
     say()
     say('Opening the ports it needs:')

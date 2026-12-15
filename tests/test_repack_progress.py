@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import unittest
 from pathlib import Path
+import nodescript  # noqa: E402  node scripts from a file, not -e (GitHub #280)
 
 ROOT = Path(__file__).resolve().parents[1]
 JS = (ROOT / 'ui' / 'app.js').read_text('utf-8')
@@ -14,7 +15,8 @@ JS = (ROOT / 'ui' / 'app.js').read_text('utf-8')
 
 def routing():
     """flowView's {job kind: step} table for a running job, as written in ui/app.js."""
-    m = re.search(r"if \(job\.status === 'running'\) return (\{[^}]*\})\[job\.kind\] \|\| '(\w+)';", JS)
+    # retrydec-161: a redecrypt job (Open a save on this computer) stays on its own step, so the line also says so
+    m = re.search(r"if \(job\.status === 'running'(?: && job\.kind !== 'redecrypt')?\) return (\{[^}]*\})\[job\.kind\] \|\| '(\w+)';", JS)
     return m
 
 
@@ -40,7 +42,7 @@ class RepackProgress(unittest.TestCase):
         m = routing()
         src = 'const t = %s; const f = k => t[k] || %s; console.log(JSON.stringify([f("repack"), f("patch"), f("upload"), f("x")]));' % (
             m.group(1), json.dumps(m.group(2)))
-        out = subprocess.run(['node', '-e', src], capture_output=True, text=True, timeout=30).stdout
+        out = nodescript.run(['node', '-e', src], capture_output=True, text=True, timeout=30).stdout
         self.assertEqual(json.loads(out), ['send', 'edit', 'send', 'edit'])
 
 

@@ -25,6 +25,7 @@ import featurelib as fl
 import garage as g
 import test_garage_standout as ts
 import test_garage_tracker as tt
+import nodescript  # noqa: E402  node scripts from a file, not -e (GitHub #280)
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / 'ui' / 'app.js'
@@ -53,7 +54,7 @@ const gaIndex = () => ({props: PROPS, standouts: new Map([['m:p', {model: 'm', p
 const S = {garage: {}, ga: {}};
 eval(line('  const GA_PRIO =') + line('  const gaCap =') + line('  const gaSpotOrder =') + line('  const gaStandoutGarage =')
   + take('  const ga3Problem =', '  const ga3ExpBtn') + line('  const ga3ExpBtn =') + grab('gaPropName') + line('  const gaPropText =')
-  + grab('gaPlan') + grab('gaStandoutRoom') + take('  const GA_SO_WHY =', '  function gaStandoutWhy(') + grab('gaStandoutWhy') + grab('gaStandouts') + `
+  + grab('gaPlan') + grab('gaStandoutRoom') + take('  const GA_SO_WHY =', '  function gaStandoutWhy(') + grab('gaStandoutWhy') + grab('gaPoliceStandoutNote') + grab('gaStandouts') + `
 const spot = (id, garage, free) => { const [property, a, b] = id.split(':'); return {id, property, garage, ambient: a === 'ambient', index: Number(b ?? a), free}; };
 // the reporter's garages (8 Dec 2026): every standard garage full, Crosstown full, Port Gellhorn Station Garage's one
 // spot free, the penthouse's indoor garage full and three of its parking spots free
@@ -82,7 +83,7 @@ console.log(JSON.stringify(out));
 class Page(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        r = subprocess.run(['node', '-e', NODE, str(UI)], capture_output=True, text=True, timeout=60)
+        r = nodescript.run(['node', '-e', NODE, str(UI)], capture_output=True, text=True, timeout=60)
         if r.returncode:
             raise AssertionError(r.stderr)
         cls.out = json.loads(r.stdout)

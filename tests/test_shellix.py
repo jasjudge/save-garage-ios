@@ -102,13 +102,17 @@ class ClosedConnection(unittest.TestCase):
     error still does."""
 
     def _error(self, exc):
-        srv = app.Server.__new__(app.Server)
+        srv = app.ThreadingHTTPServer.__new__(app.ThreadingHTTPServer)
         with patch('socketserver.BaseServer.handle_error') as printed:
             try:
                 raise exc
             except Exception:
-                srv.handle_error(None, ('127.0.0.1', 50000))
+                app.quiet_handle_error(srv, None, ('127.0.0.1', 50000))
         return printed.called
+
+    def test_main_sets_it_on_the_server(self):
+        main = (ROOT / 'engine' / 'app.py').read_text('utf-8').split('\ndef main():', 1)[1]
+        self.assertIn('srv.handle_error = quiet_handle_error.__get__(srv)', main)
 
     def test_hang_ups_are_quiet(self):
         for exc in (BrokenPipeError(32, 'Broken pipe'), ConnectionResetError(54, 'reset'), ConnectionAbortedError(53, 'abort')):
@@ -119,6 +123,11 @@ class ClosedConnection(unittest.TestCase):
 
 
 class Pairing(unittest.TestCase):
+    def test_shellix_announces(self):
+        """The PS5's search broadcast never reaches an iOS app: pairing and send-back announce themselves (DT_ANNOUNCE)."""
+        src = (ROOT / 'engine' / 'app.py').read_text('utf-8')
+        self.assertIn("DT_ANNOUNCE = MAC or SHELLIX or ", src)
+
     def test_job_pair_announces_on_shellix(self):
         seen = {}
 
@@ -129,16 +138,19 @@ class Pairing(unittest.TestCase):
                 return 0
 
         def spawn(args, env=None, stdin_text=None):
-            seen['env'] = env
+            seen['opts'] = json.loads(stdin_text)
             return P()
         relay = type('R', (), {'port': 9999})()
-        with patch.object(app, 'SHELLIX', True), patch.object(app, 'spawn', spawn), \
+        with patch.object(app, 'SHELLIX', True), patch.object(app, 'MAC', False), patch.object(app, 'DT_ANNOUNCE', True), \
+                patch.object(app, 'spawn', spawn), \
                 patch.object(app, 'relay', lambda: relay), patch.object(app, 'stage', lambda *a, **k: None), \
                 patch.object(app, 'refresh_paired', lambda: None), patch.object(app, 'log', lambda *a: None), \
+                patch.object(app, 'refused_key_request', lambda *a, **k: None), \
                 patch.dict(app.STATE, {'console': dict(CONSOLE)}), \
                 patch.object(app, 'prefix_path', lambda: Path(tempfile.gettempdir()) / 'sg-test' / 'pairing.bin'):
             app.job_pair()
-        self.assertEqual(seen['env'], {'DT_CONSOLE_IP': '192.0.2.10', 'DT_BIND_ANY': '1'})
+        self.assertIs(seen['opts'].get('announce'), True)
+        self.assertEqual(seen['opts']['ps5Ip'], '192.0.2.10')
 
     def test_bind_any(self):
         with patch.dict(os.environ, {'DT_BIND_ANY': '1'}):
@@ -152,15 +164,15 @@ class Pairing(unittest.TestCase):
             def sendto(self, data, address):
                 sent.append((data, address))
                 stop.set()
-        last = [('192.0.2.10', 50123), time.monotonic()]
+        reply = dt_pair.discovery_reply(b'SRCH', '0.0.0.0', '14400005', 1004)
         with patch.object(threading.Event, 'wait', lambda self, t=None: self.is_set()):
-            dt_pair.announce(Sock(), '192.0.2.10', '14400005', 1004, stop, last)
-        self.assertEqual(sent[0][1], ('192.0.2.10', 50123))
+            dt_pair.announce(Sock(), '192.0.2.10', reply, stop)
+        self.assertEqual(sent[0][1], ('192.0.2.10', 49152))
         self.assertIn(b'host-type:PS5', sent[0][0])
         self.assertIn(b'host-request-port:1004', sent[0][0])
 
     def test_pairing_listener_announces_when_told(self):
-        """A real pairing listener on high ports: with DT_CONSOLE_IP it sends its answer to the PS5 without a search."""
+        """A real pairing listener on high ports: with "announce" it sends its answer to the PS5 without a search."""
         ps5 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         ps5.bind(('127.0.0.1', 0))
         ps5.settimeout(5)
@@ -172,14 +184,13 @@ class Pairing(unittest.TestCase):
             s.bind(('127.0.0.1', 0))
             free_udp = s.getsockname()[1]
         opts = {'ps5Ip': '127.0.0.1', 'hostId': 'aabbccddeeff', 'systemVersion': '14400005', 'oracleHost': '127.0.0.1',
-                'oraclePort': 9, 'prefixPath': str(Path(tempfile.gettempdir()) / 'sg-test-prefix.bin'), 'duration': 4}
-        real_announce = dt_pair.announce
+                'oraclePort': 9, 'prefixPath': str(Path(tempfile.gettempdir()) / 'sg-test-prefix.bin'), 'duration': 4,
+                'announce': True}
 
-        def to_test_port(sock, console_ip, version, cport, stop, last):
-            last[:] = [('127.0.0.1', port), time.monotonic()]       # as if the PS5's search had shown its port
-            real_announce(sock, console_ip, version, cport, stop, last)
-        with patch.dict(os.environ, {'DT_CONSOLE_IP': '127.0.0.1', 'DT_BIND_ANY': '1'}), \
-                patch.object(dt_pair, 'announce', to_test_port):
+        def to_test_port(sock, ps5_ip, reply, stop):     # the PS5's search port, as if it were the one it searched from
+            while not stop.wait(0.2):
+                sock.sendto(reply, (ps5_ip, port))
+        with patch.dict(os.environ, {'DT_BIND_ANY': '1'}), patch.object(dt_pair, 'announce', to_test_port):
             t = threading.Thread(target=lambda: self.assertRaises(TimeoutError, dt_pair.pair, opts, free_udp, free_tcp,
                                                                   '127.0.0.1'), daemon=True)
             t.start()
@@ -192,8 +203,28 @@ class Pairing(unittest.TestCase):
 
     def test_sendback_announces_on_shellix(self):
         src = (ROOT / 'engine' / 'app.py').read_text('utf-8')
-        self.assertIn("if MAC or SHELLIX:", src)
+        self.assertIn("    if DT_ANNOUNCE:     # a Mac on Wi-Fi", src)
         self.assertIn("env['DT_CONSOLE_IP'] = c['host']", src)
+
+
+class OwnPs5KeyFile(unittest.TestCase):
+    """Save Garage iOS: with the key file, the user's own PS5 does the save crypto too, without an official build's
+    token (which this version never has)."""
+    def test_the_key_file_alone_turns_on_the_crypto(self):
+        import relayworker
+        keys = object()
+        worker = {'mode': 'local', 'host': '192.168.1.50', 'keyPort': 9022, 'jobPort': 9023, 'use': 'first'}
+        with patch.object(relayworker, 'load_token', return_value=None), patch.object(app, '_codec_keys', return_value=keys), \
+                patch.dict(app.CFG, {'worker': worker}):
+            own, use = app._own_worker()
+        self.assertIs(own.keys, keys)
+        self.assertEqual(use, 'first')
+
+    def test_without_the_key_file_only_the_transfer_keys(self):
+        worker = {'mode': 'local', 'host': '192.168.1.50', 'use': 'first'}
+        with patch.object(app, '_codec_keys', return_value=None), patch.dict(app.CFG, {'worker': worker}):
+            own, _ = app._own_worker()
+        self.assertIsNone(own.keys)
 
 
 class Probe(unittest.TestCase):
@@ -234,7 +265,8 @@ class Launcher(unittest.TestCase):
 
     def test_options(self):
         o = self.L.options(['192.168.1.50', '--port', '7300', '--no-keepalive', '--skip-check'])
-        self.assertEqual(o, {'ip': '192.168.1.50', 'port': 7300, 'keepalive': 0, 'check': False, 'lan': True})
+        self.assertEqual(o, {'ip': '192.168.1.50', 'port': 7300, 'keepalive': 0, 'check': False, 'lan': True,
+                             'crypto': None, 'cryptoIp': None})
         self.assertFalse(self.L.options(['--local-only'])['lan'])
         self.assertEqual(self.L.options([])['keepalive'], 3600)
         for bad in (['nope'], ['--port'], ['--port', '80'], ['--what']):
@@ -287,6 +319,84 @@ class Launcher(unittest.TestCase):
                 patch.object(self.L, 'SETTINGS', Path(d) / 'shellix.json'):
             self.L.save_settings({'ps5Ip': '192.168.1.50'})
             self.assertEqual(self.L.load_settings(), {'ps5Ip': '192.168.1.50'})
+
+
+class LocalEncryption(unittest.TestCase):
+    """--local-encryption, --encryption-ps5 and --no-local-encryption: the launcher sets the page's "Use my own
+    jailbroken PS5" in config.json, gets the key file and checks the helper."""
+    @classmethod
+    def setUpClass(cls):
+        cls.L = load_launcher()
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        self.cfg, self.keys = d / 'config.json', d / 'xbox' / 'keys.json'
+        self.patches = [patch.object(self.L, 'DATA', d), patch.object(self.L, 'CONFIG', self.cfg),
+                        patch.object(self.L, 'KEY_FILE', self.keys), patch.object(self.L, 'say')]
+        for x in self.patches:
+            x.start()
+
+    def tearDown(self):
+        for x in reversed(self.patches):
+            x.stop()
+        self.tmp.cleanup()
+
+    def test_options(self):
+        L = self.L
+        self.assertEqual((L.options(['--local-encryption'])['crypto'], L.options(['--local-encryption'])['cryptoIp']), (True, None))
+        o = L.options(['192.168.1.50', '--encryption-ps5', '192.168.1.60'])
+        self.assertEqual((o['ip'], o['crypto'], o['cryptoIp']), ('192.168.1.50', True, '192.168.1.60'))
+        self.assertIs(L.options(['--no-local-encryption'])['crypto'], False)
+        for bad in (['--encryption-ps5'], ['--encryption-ps5', 'ps5'], ['--encryption-ps5', '8.8.8.8']):
+            with self.assertRaises(SystemExit):
+                L.options(bad)
+
+    def test_turning_it_on_keeps_the_sign_in_and_is_private(self):
+        self.cfg.write_text(json.dumps({'garlicSaves': {'key': 'k'}, 'workerLast': {'host': '192.168.1.9'}}))
+        self.assertTrue(self.L.set_worker('192.168.1.60'))
+        cfg = json.loads(self.cfg.read_text())
+        self.assertEqual(cfg['garlicSaves'], {'key': 'k'})
+        self.assertEqual(cfg['worker'], {'mode': 'local', 'host': '192.168.1.60', 'keyPort': 9022, 'jobPort': 9023,
+                                         'use': 'first'})
+        self.assertNotIn('workerLast', cfg)
+        self.assertEqual(self.cfg.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(app.worker_form(dict(cfg['worker']))['host'], '192.168.1.60')    # what the page would accept
+
+    def test_turning_it_off_keeps_the_address_for_next_time(self):
+        self.L.set_worker('192.168.1.60')
+        self.L.clear_worker()
+        cfg = json.loads(self.cfg.read_text())
+        self.assertNotIn('worker', cfg)
+        self.assertEqual(cfg['workerLast']['host'], '192.168.1.60')
+
+    def test_an_unreadable_config_is_left_alone(self):
+        self.cfg.write_text('{not json')
+        self.assertFalse(self.L.set_worker('192.168.1.60'))
+        self.assertEqual(self.cfg.read_text(), '{not json')
+
+    def test_the_key_file_is_fetched_when_missing_and_the_helper_checked(self):
+        o = self.L.options(['--encryption-ps5', '192.168.1.60'])
+        with patch.object(self.L, 'fetch_key_file', return_value=None) as fetch, \
+                patch.object(self.L, 'check_helper', return_value=(True, 'ok')) as check:
+            self.L.local_encryption(o, '192.168.1.50')
+        fetch.assert_called_once()
+        check.assert_called_once_with('192.168.1.60')
+        self.assertEqual(json.loads(self.cfg.read_text())['worker']['host'], '192.168.1.60')
+
+    def test_without_an_address_the_ps5_you_play_on_is_offered(self):
+        o = self.L.options(['--local-encryption'])
+        with patch.object(self.L.sys.stdin, 'isatty', return_value=False), \
+                patch.object(self.L, 'fetch_key_file', return_value=None), patch.object(self.L, 'check_helper', return_value=(True, '')):
+            self.L.local_encryption(o, '192.168.1.50')
+        self.assertEqual(json.loads(self.cfg.read_text())['worker']['host'], '192.168.1.50')
+
+    def test_the_key_file_check_uses_the_published_values(self):
+        import xboxsave
+        self.keys.parent.mkdir(parents=True)
+        self.keys.write_text('{}')
+        self.assertFalse(self.L.key_file_ok())
+        self.assertEqual(self.L.engine_module('xboxsave').KEYS_SOURCE_SHA256, xboxsave.KEYS_SOURCE_SHA256)
 
 
 class ControlC(unittest.TestCase):

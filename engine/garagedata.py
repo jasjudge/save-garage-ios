@@ -132,7 +132,7 @@ MODELS = (
     ('dzy200', 0xc9c60901, 0x8f9c18da, 'DZY 200', 'Aircraft', 'VC_HELICOPTER', 'garage_unseen', '', None, '', 'not listed as discoverable in game by the guide data and on no compendium page'),
     ('dzy80', 0x635d0e90, 0xa46a4adb, 'DZY 80', 'Aircraft', 'VC_HELICOPTER', 'garage_unseen', '', None, '', 'not listed as discoverable in game by the guide data and on no compendium page'),
     ('eboost', 0x015e402d, 0x0b78819f, 'FAN-E', 'Bikes', 'VC_MOTORCYCLE', 'garage_seen', '', None, '', 'never owned in a game-written save (only class evidence); PS5 test first'),
-    ('elegy', 0x0bba2261, 0xf856efdb, "'90 Elegy", 'Coupes', 'VC_SPORT', 'garage_seen', 'owned', 4, '', 'GTA+ variant exists (Annis Venturas BLVD Elegy: kit fdc63d86, preset elegy_pv_preset1, vehicle_storage_exclusive, GTA+ garage a5e222d4); offer only the base model'),
+    ('elegy', 0x0bba2261, 0xf856efdb, "'90 Elegy", 'Coupes', 'VC_SPORT', 'garage_seen', 'owned', 2, '', 'GTA+ variant exists (Annis Venturas BLVD Elegy: kit fdc63d86, preset elegy_pv_preset1, vehicle_storage_exclusive, GTA+ garage a5e222d4); offer only the base model'),
     ('emerus', 0x4ee74355, 0x92ed7092, 'Emerus', 'Supercars', 'VC_SUPER', 'garage_seen', '', None, '', 'never owned in a game-written save (only class evidence); PS5 test first'),
     ('emperor', 0xd7278283, 0xaa3b9841, "'85 Emperor", 'Sedans', 'VC_SEDAN', 'garage_seen', '', None, '', 'never owned in a game-written save (only class evidence); PS5 test first'),
     ('enduro', 0x6882fa73, 0x1020a4cc, "'72 Enduro", 'Bikes', 'VC_MOTORCYCLE', 'garage_seen', '', None, '', 'never owned in a game-written save (only class evidence); PS5 test first'),
@@ -1318,8 +1318,14 @@ EDITION_CARS = {
 # bought one, with Lucia's earlier car parked in it; 6a1e2fa5 by the 1010 quest (his saves before and after it). So
 # they are "given by the story" and get no Vice City Real Estate purchase in the ledger when given, like 82398b06,
 # 72254fb4 and the stockyard (dev_scratch/gen_garagedata.py STORY_GIVEN needs the two added for a rerun).
+# 1.62.0 (Discord, biggestcomet41; the oceanbeach-162 notes in engine/garage.py NOT_IN_GAME): 72254fb4 is
+# property_ocean_beach_garage_int_lok_4 by its hash, the first garage, given by the story (Company Cars, chapter 4, a
+# garage_02 of 2 spots). Ocean Beach has three garages in the game's text (Thompson Court 05ed16a9, Shore Court db6118b4,
+# Atlantic Court b1d2df11); Shore Court is 82398b06 (property_ocean_beach_garage_sb_05) and Atlantic Court 25797657
+# (property_oceanbeach_garage_sb_03), both read in the game, so 72254fb4 is Thompson Court Garage (the game spells it
+# with a p). Not read in the game by name yet. dev_scratch/gen_garagedata.py LABELS needs it for a rerun.
 PROPERTIES = (
-    (0x72254fb4, 'garage', '', '', 0xbad2e902, ((0x6dbb8edf, 0x8d67a626, 1, 0x87d55cde, 2),), 'game', 0x6df5d2cf, 15, True, False, True),
+    (0x72254fb4, 'garage', '', 'Thompson Court Garage', 0xbad2e902, ((0x6dbb8edf, 0x8d67a626, 1, 0x87d55cde, 2),), 'game', 0x6df5d2cf, 15, True, False, True),
     (0x82398b06, 'garage', '', 'Shore Court Garage', 0xbad2e902, ((0x25f58e12, 0x8d67a626, 1, 0xb614395b, 2), (0x25f58e12, 0xbbaa729f, 3, 0xb614395b, 4)), 'game', 0x7f587594, 15, True, False, True),
     (0xbb1c2bf6, 'garage', 'property_stockyard_garage', 'Stockyard garage', 0xbad2e902, ((0x30824fc9, 0x8d67a626, 1, 0x87d55cde, 2),), 'game', 0x6df5d2cf, 14, True, False, True),
     (0x3ce76600, 'garage', 'property_starlet_garage', 'Mitchel Auto Center', 0xbad2e902, ((0xeaaf1456, 0x8d67a626, 1, 0xb614395b, 2),), 'game', 0x6df5d2cf, 15, True, True, False),

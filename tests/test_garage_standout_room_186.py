@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import unittest
 from pathlib import Path
+import nodescript  # noqa: E402  node scripts from a file, not -e (GitHub #280)
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / 'ui' / 'app.js'
@@ -42,7 +43,7 @@ const S = {garage: {}, ga: {}};
 eval(line('  const GA_PRIO =') + line('  const gaCap =') + line('  const gaSpotOrder =') + line('  const gaStandoutGarage =')
   + line('  const gaKey =') + line('  const gaPut =') + take('  const ga3Problem =', '  const ga3ExpBtn') + line('  const ga3ExpBtn =')
   + grab('gaPlan') + grab('gaStandoutRoom') + grab('gaStandoutMakeRoom') + take('  const GA_SO_WHY =', '  function gaStandoutWhy(')
-  + grab('gaStandoutWhy') + grab('gaStandouts') + `
+  + grab('gaStandoutWhy') + grab('gaPoliceStandoutNote') + grab('gaStandouts') + `
 const spot = (id, garage, free) => { const [property, a, b] = id.split(':'); return {id, property, garage, ambient: a === 'ambient', index: Number(b ?? a), free}; };
 // SARC0005's garages: two standard garage_02s with spot 0 free, the Billionaire penthouse (garage_03, two free, and its
 // parking), an edition garage full
@@ -97,7 +98,7 @@ console.log(JSON.stringify({...out, ROOM, NONE, OTHER}));
 class StandoutRoom(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        r = subprocess.run(['node', '-e', NODE, str(UI)], capture_output=True, text=True, timeout=60)
+        r = nodescript.run(['node', '-e', NODE, str(UI)], capture_output=True, text=True, timeout=60)
         if r.returncode:
             raise AssertionError(r.stderr)
         cls.out = json.loads(r.stdout)
@@ -152,10 +153,10 @@ class Words(unittest.TestCase):
           'No free spot in a standard garage you own. A standout goes only inside a standard garage, not in a safehouse, an edition garage or parking.',
           'Moved a picked car to another free spot. Its old spot is free for a standout now.']
 
-    def test_twelve_languages(self):
+    def test_thirteen_languages(self):
         app = UI.read_text('utf-8')
         langs = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(langs), 12)
+        self.assertEqual(len(langs), 14)
         for s in self.EN:
             self.assertIn(s, app)
             self.assertNotIn('—', s)

@@ -128,7 +128,7 @@ class Retry(unittest.TestCase):
         self.assertEqual(len(fake.calls), 2)
 
     def test_no_retry_where_the_person_has_to_act_or_it_already_waited(self):
-        for code in ('xbox_signed_out', 'xbox_account_changed', 'xbox_app_missing', 'xbox_gaming_services',
+        for code in ('xbox_signed_out', 'xbox_account_changed', 'xbox_app_missing', 'xbox_helper_failed', 'xbox_gaming_services',
                      'xbox_broker_timeout', 'xbox_service_busy', 'xbox_windows_arm'):
             fake = FakeBroker(code)
             got, logged, sleep = self.run_start(fake)
@@ -238,7 +238,8 @@ class BrokerScript(unittest.TestCase):
         written = set(re.findall(r'\$(?:script:)?state\.([A-Za-z_]+)\s*=', PS))
         self.assertLessEqual(written, {'languageMode', 'stage', 'forceRefresh', 'profileAttempts', 'profileStatus', 'profileXErr',
                                        'ready', 'xuid', 'gamertag', 'server_profile_verified', 'errorType', 'hresult',
-                                       'errorLine', 'requestStage', 'reason', 'complete', 'arch'})
+                                       'errorLine', 'requestStage', 'reason', 'complete', 'arch',
+                                       'pid', 'elevated'})      # 1.57.0 (#264): the process id, and whether it runs elevated
         self.assertIn("$xerr -match '^-?[0-9]{1,12}$|^0x[0-9A-Fa-f]{1,8}$'", PS)   # only a number gets through
         # 'arch' is the architecture report (1.55.0): processor names, PowerShell version, library file names; no credentials
         report = PS[PS.index('function Get-PeMachine'):PS.index('function Test-BrokerUrl')]
@@ -261,7 +262,7 @@ class Page(unittest.TestCase):
 
     def test_in_every_language(self):
         files = sorted((ROOT / 'ui' / 'i18n').glob('*.json'))
-        self.assertEqual(len(files), 12)
+        self.assertEqual(len(files), 14)
         for f in files:
             raw = f.read_text('utf-8')
             value = json.loads(raw).get(self.text())

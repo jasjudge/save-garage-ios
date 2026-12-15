@@ -33,3 +33,27 @@ from upstream also says so at its top. The full history is in this repository's 
 - **Repository files** (`README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CITATION.cff`, `.github/`): point to this
   repository instead of upstream's site, Discord and support page. `.github/FUNDING.yml` is removed.
 - **Tests** (`tests/test_shellix.py`, new; `tests/test_garlicload_156.py`): cover the changes above.
+
+## December 2026: updated to Save Garage 1.62.0
+
+- **Merged Save Garage 1.62.0** (upstream commit `d076710`) into this version, with the changes above kept.
+- **Pairing announce** (`engine/app.py`, `vendor/poc/dt_pair.py`): Save Garage 1.62.0 has its own way for the pairing
+  listener to announce itself to the PS5. This version now uses it, and turns it on for Shellix (`DT_ANNOUNCE`), in
+  place of its own `announce()`.
+- **Name and notices** (`ui/index.html`, `ui/app.js`): the Join Discord and Get VIP buttons, the Discord page's entries
+  in Find a feature, and the Get VIP and support links added since 1.56.0 are turned off too.
+- **README pictures** (`assets/screens`): the new pictures of Save Garage on a computer are left out.
+- **README** (`README.md`): updated for 1.62.0, without the parts that only apply to a computer.
+- **Your own PS5 with the key file** (`engine/app.py`, `ui/app.js`, `ui/i18n/*.json`): Save Garage lets a jailbroken
+  PS5 of the user's own decrypt and encrypt saves only in official downloads. Save Garage iOS lets it do so whenever
+  the key file is there (Other platforms, Download the key file), so GarlicSaves isn't needed then. Save Garage's
+  official key and services are not used. The page's note about it says so, in every language.
+- **Local encryption in the launcher** (`packaging/shellix/save-garage-ios`): `--local-encryption`,
+  `--encryption-ps5 IP` and `--no-local-encryption` set the jailbroken PS5 that decrypts and encrypts saves, get the key
+  file and check the PS5's helper before Save Garage iOS starts.
+- **Closed connections** (`engine/app.py`): now set on Save Garage's own server (`quiet_handle_error`) instead of a
+  server class of its own, so the start-up code stays as Save Garage has it.
+- **Tests** (`tests/test_shellix.py`, `tests/test_own_ps5_156.py`, `tests/test_supportvip_160.py`,
+  `tests/test_xbox_cloud.py`): follow the new pairing announce, the key file change and the launcher's local encryption
+  options; the Support and VIP tests skip while those buttons are hidden, and the Xbox cloud README test skips on this
+  README.

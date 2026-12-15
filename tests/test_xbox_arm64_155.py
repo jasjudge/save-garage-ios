@@ -165,6 +165,7 @@ class RunAsArm64(unittest.TestCase):
         self.assertIn('TerminateProcess', k.calls)
         self.assertEqual(k.live, {'lists': 0, 'handles': set()})
 
+    @unittest.skipIf(sys.platform == 'win32', 'checks what happens off Windows (no ctypes.WinDLL)')
     def test_not_windows_is_a_refusal(self):
         with self.assertRaises(AttributeError):                     # no ctypes.WinDLL here
             nb.run_as_arm64(COMMAND, 30)
@@ -224,6 +225,7 @@ def broker(machine, *, arm=None, plain_code=1, connect=None):
         with patch.object(nb, 'os', SimpleNamespace(name='nt', environ={})), \
              patch.object(nb, 'native_machine_info', lambda: (machine, 'registry')), \
              patch.object(nb, 'native_machine', lambda: machine), \
+             patch.object(nb, 'xbox_app_installed', lambda: False), \
              patch.object(nb, 'broker_command', lambda *a: COMMAND), \
              patch.object(nb, 'run_as_arm64', fake_arm), \
              patch.object(nb.subprocess, 'run', fake_plain), \
