@@ -1,5 +1,4 @@
 # Save Garage - Copyright (C) 2026 NotHGM - GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
-# Modified for Save Garage iOS by jasjudge, December 2026 (see MODIFICATIONS.md).
 """1.56.0: Save Garage asks GarlicSaves for less.
 
   * Decrypt on demand. A download decrypted every story save, one GarlicSaves job each: 16 jobs and 140 MiB uploaded for
@@ -531,7 +530,7 @@ class Limits(unittest.TestCase):
             self.assertIn('GarlicSaves rate limit', app.JOB['log'][-1]['m'])
         src = (ROOT / 'engine' / 'app.py').read_text('utf-8')
         main = src[src.index('def main():'):]
-        self.assertLess(main.index('keep_limits()'), main.index('srv = Server(('))   # Server: ThreadingHTTPServer, quiet about hang-ups
+        self.assertLess(main.index('keep_limits()'), main.index('ThreadingHTTPServer('))
 
 
 class OneJobPerDerivation(unittest.TestCase):
