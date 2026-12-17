@@ -65,7 +65,7 @@ app for iOS. You edit in Safari on the same device, or in a browser on another d
    - Open **[the Shellix beta link](https://testflight.apple.com/join/qGsHmyvF)** on your iPhone or iPad and tap
      **Accept**, then **Install**.
 
-   Or build Shellix yourself: see the [Shellix website](https://shellix.jasjudge.com).
+   Or [build Shellix yourself](https://github.com/jasjudge/shellix#building-the-app) from its GitHub page.
 2. **Add the shellix-repo package repository** to Shellix. You only do this once: open
    **[shellix-repo.jasjudge.com](https://shellix-repo.jasjudge.com)** on your iPhone or iPad and follow the
    steps there.
