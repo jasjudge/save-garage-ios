@@ -3,11 +3,6 @@
 Save Garage iOS is a modified version of Save Garage, not the official one, and isn't made, checked or supported by
 NotHGM. Changes that aren't about running on iPhone and iPad belong in [Save Garage itself](https://github.com/NotHGM/save-garage).
 
-<!-- PR-PAUSE-START: delete from here to PR-PAUSE-END to reopen pull requests. -->
-> **Pull requests are paused.** New pull requests are on hold for now while we tighten these rules; issues and bug
-> reports are still welcome.
-<!-- PR-PAUSE-END -->
-
 Thanks for wanting to help. Save Garage is a free, open-source save editor for GTA VI story mode, and it gets better
 because players report what works, what doesn't, and send fixes.
 

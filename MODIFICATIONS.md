@@ -55,6 +55,6 @@ from upstream also says so at its top. The full history is in this repository's 
   server class of its own, so the start-up code stays as Save Garage has it. `tests/test_garlicload_156.py` is Save Garage's
   own again.
 - **Tests** (`tests/test_shellix.py`, `tests/test_own_ps5_156.py`, `tests/test_supportvip_160.py`,
-  `tests/test_xbox_cloud.py`): follow the new pairing announce, the key file change and the launcher's local encryption
-  options; the Support and VIP tests skip while those buttons are hidden, and the Xbox cloud README test skips on this
-  README.
+  `tests/test_customroles_164.py`, `tests/test_xbox_cloud.py`): follow the new pairing announce, the key file change and
+  the launcher's local encryption options; the Support, VIP and custom role tests skip while those buttons are hidden,
+  and the Xbox cloud README test skips on this README.

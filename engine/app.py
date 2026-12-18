@@ -87,7 +87,7 @@ elif os.name == 'nt':
     GT_DIR = Path(os.environ.get('APPDATA', '')) / 'garlic-transfer'
 else:
     GT_DIR = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / 'garlic-transfer'
-VERSION = '1.62.0'
+VERSION = '1.64.0'
 # the 3D models' grant (engine/assetgrant.py, 1.57.0): asked of savegarage.dev's relay when the page first wants them
 ASSET_GRANTS = assetgrant.Grants(version=VERSION)
 # The ports the PS5's Data Transfer is offered when it pairs and when a save is sent back: TCP 1004 (control), TCP 1005
@@ -3907,12 +3907,36 @@ def read_slot(name, top, standalone=False):
             'dir': str(top), 'account': sfo['_account'], 'items': info['items'], 'ledger': info['ledger'], 'ammo': ammo,
             'size': len(data), 'sizeLimit': savedit.AUTOSAVE_MAX if name == savedit.AUTOSAVE_FILE else None,
             'savedAt': savetimes.from_params(sfo.get('PARAMS')), 'modified': False, 'changes': [], 'applied': None,
-            'draftKey': drafts.key_for(name, data)}     # which save the page's unsaved edits belong to (drafts.py)
+            'draftBase': drafts.base_key(name, data)}   # the save's bytes the page's unsaved edits are against; the
+                                                        # draftKey folds in the download/file scope (scoped_draft_key)
 
 
 def draft_store():
     """The unsaved edits the page keeps here across a restart (drafts.py), in the data folder."""
     return drafts.Store(DATA / 'drafts')
+
+
+def draft_scope():
+    """What a PS5 download's draft belongs to besides its bytes (GitHub #517): the very download it is being edited in,
+    and the console and user on a shared computer. The very download, not just its account, so a fresh download of the
+    same save starts clean and a stale draft does not come back; another user or console is another scope, so one PS5
+    user's unsaved draft never surfaces in another's on the same computer. None for a file opened on its own (localEdit:
+    a decrypted file, an Xbox save, a save edited here), which keeps the content key alone, so the player's own unsaved
+    edits on the file they are editing still come back (the 1.53.0 resume). None when no save is open. Called with LOCK
+    held."""
+    sess = STATE.get('session')
+    if not sess or STATE.get('localEdit'):
+        return None
+    host = (STATE.get('console') or {}).get('hostId') or ''
+    owner = (STATE.get('user') or {}).get('id') or ''
+    return 'ps5|%s|%s|%s' % (host, owner, source_snapshot(Path(sess)).name)
+
+
+def scoped_draft_key(slot):
+    """A save's draftKey from its content key (slot['draftBase'], read_slot) under the current download or opened file
+    (draft_scope), or None when the save has no bytes read yet or no save is open. Called with LOCK held."""
+    base = slot.get('draftBase')
+    return drafts.key_for(draft_scope(), base) if base else None
 
 
 def build_preset_store():
@@ -4073,9 +4097,10 @@ def set_slot_note(body):
 
 
 def draft_keys():
-    """The draftKeys of the saves open now: the only drafts the page may read or write."""
+    """The draftKeys of the saves open now (scoped to this very download or opened file, GitHub #517): the only drafts
+    the page may read or write."""
     with LOCK:
-        return {s.get('draftKey') for s in STATE.get('slots') or [] if s.get('draftKey')}
+        return {k for k in (scoped_draft_key(s) for s in STATE.get('slots') or []) if k}
 
 
 # ---------------- detail data for the editor ----------------
@@ -4362,6 +4387,8 @@ def slot_items(slot):
             out['storyBlock'] = None
         import weaponunlocks
         out['variantStates'] = weaponunlocks.status(b)     # owned weapon variants the locker won't equip yet (fixVariants)
+        import givetools
+        out['giveTools'] = givetools.read(b)
         try:
             import outfits
             out['outfits'], out['errors'] = outfits.read(b), {}
@@ -4423,7 +4450,8 @@ def written_path(slot):
 def slot_looks_now(slot):
     """1.60.0 (npcnow, GitHub #337): the look each character has in the save as last written (written_path), for NPC
     swap's and Character looks' "Lucia now: ..." line and its warning: {'written': read from the edited copy,
-    'characters': {who: {'now', 'cacheMissing', 'problem'}}} (charlooks.read's fields). Until 1.60.0 the line read the
+    'characters': {who: {'now', 'cacheMissing', 'problem', 'shape', 'shapeAny'}}} (charlooks.read's fields;
+    'shape'/'shapeAny' added by shapesync-164 so the Body sliders panel reflects the save as last written). Until 1.60.0 the line read the
     save as downloaded, so after Save edits it still said "her own look" and players took the write as failed. Nothing
     is written. Cached per session, file, and the edited copy's size and time, so a new Save edits reads it again."""
     path, written = written_path(slot)
@@ -4432,8 +4460,12 @@ def slot_looks_now(slot):
     def build():
         import charlooks
         r = charlooks.read(path.read_bytes(), lazy=True)
+        # shapesync-164 (GitHub #506): the body-slider kits the save holds as last written, so the Body sliders panel
+        # and its Copy code / per-row remove / clear-all / apply act on the effective shape (after a saved body/look
+        # swap), not the download's. 'shape' is {layer: kit} shape_now names; 'shapeAny' is any slider-layer kit at all.
         return {'written': written, 'characters': {w: {'now': c.get('now'), 'cacheMissing': bool(c.get('cacheMissing')),
-                                                       'problem': c.get('problem')}
+                                                       'problem': c.get('problem'), 'shape': c.get('shape') or {},
+                                                       'shapeAny': bool(c.get('shapeAny'))}
                                                    for w, c in (r.get('characters') or {}).items()}}
     return cached(('looksnow', slot['file'], str(path), st.st_size, st.st_mtime_ns), build)
 
@@ -6106,6 +6138,10 @@ def patch_edits(body):
             raise ValueError('fixVariants must be true or false')
         if body['fixVariants']:
             edits['fixVariants'] = True
+    if body.get('giveTools'):
+        if not isinstance(body['giveTools'], dict):
+            raise ValueError('giveTools must be an object')
+        edits['giveTools'] = body['giveTools']
     if body.get('consumables'):                 # the Ammo tab's consumables, to the most a character carries (consumables.py)
         if not isinstance(body['consumables'], dict):
             raise ValueError('consumables must be an object')
@@ -6121,7 +6157,10 @@ def patch_edits(body):
     if body.get('outfitEditor'):                # the Custom Outfit Editor's saved-outfit slots (outfiteditor.py, experimental)
         if not isinstance(body['outfitEditor'], dict):
             raise ValueError('outfitEditor must be an object')
-        edits['outfitEditor'] = body['outfitEditor']
+        # 1.64.0 (noshow-164, GitHub #297): the save's platform, set here from the session, not the client. On Xbox a
+        # noshow='xbox' piece stays refused; on PS5/unknown the outfit's experimental switch may let it through. The
+        # client's top-level 'allowSlotClash' (slotclash-164, experimental slot-clash relax) rides through unchanged.
+        edits['outfitEditor'] = {**body['outfitEditor'], 'xbox': not is_ps5_session()}
     if body.get('equip'):                       # equip/unequip an item by hash (equip.py, experimental)
         if not isinstance(body['equip'], dict):
             raise ValueError('equip must be an object')
@@ -6153,7 +6192,9 @@ def patch_edits(body):
     if body.get('npcDress'):                    # clothes worn now over an NPC look (npcdress.py, 1.60.0, experimental)
         if not isinstance(body['npcDress'], dict):
             raise ValueError('npcDress must be an object')
-        edits['npcDress'] = body['npcDress']
+        # 1.64.0 (noshow-164, GitHub #297): the save's platform, set here from the session; a noshow='xbox' piece stays
+        # refused on Xbox, let through (with force) on a non-Xbox target.
+        edits['npcDress'] = {**body['npcDress'], 'xbox': not is_ps5_session()}
     if body.get('nails'):                       # the nail salon: keep one manicure/pedicure, or take them off (nails.py, experimental)
         if not isinstance(body['nails'], dict):
             raise ValueError('nails must be an object')
@@ -8171,6 +8212,14 @@ def ipv6_path(c):
     return {'adapter': net['adapter']}
 
 
+def global_advertise_ok(net):
+    """Whether Send over global IPv6 (issue #56) can point the PS5 at a global data address. True when this computer is
+    known to have a global IPv6 address on the adapter facing the PS5, or when its adapters couldn't be read (net is
+    None: let the transfer tool try, as before). False only when the computer is known to have no global IPv6 there:
+    advertising 'global' then gives the PS5 an address it can't reach and the send never connects (youri041202)."""
+    return not (net is not None and not net.get('global'))
+
+
 def stall_detail(minutes, files, total, echo_done, catalogue):
     """upload_stalled's detail (GitHub #189): how long nothing came from the PS5, after what, and the files so far."""
     after = ('file %d of %d' % (files, total) if files else 'the speed check (echo done)' if echo_done
@@ -8445,9 +8494,21 @@ def job_upload(target=None, ipv4=False, global_ipv6=False, overwrite=False):
             'A PS5 that asks over IPv6 gets the IPv6 answer when this computer has an IPv6 address on that network.')
     if ipv4:
         env['DT_FORCE_LEGACY'] = '1'
-    if global_ipv6:             # global IPv6 send-back (issue #56): advertise a global IPv6 data address, not link-local
+    # global IPv6 send-back (issue #56): advertise a global IPv6 data address, not link-local. Only when this computer
+    # actually has one on the adapter facing the PS5 (youri041202): forcing 'global' with no global address points the
+    # PS5 at an address it can't reach and the send never connects.
+    net = computer_ipv6(c['host']) if global_ipv6 and c.get('host') else None
+    if global_ipv6 and global_advertise_ok(net):
         env['DT_ADVERTISE'] = 'global'
         log('Send over global IPv6 is on (Experimental): the PS5 is pointed at this computer’s global IPv6 address for the save data.')
+    elif global_ipv6:           # asked for, but this computer has no global IPv6 there: use the normal (link-local) answer
+        log('Send over global IPv6 is on, but this computer has no main (global) IPv6 address on the network adapter it '
+            'uses for the PS5 (%s), so it would point the PS5 at an address it can’t reach. Save Garage is using its '
+            'normal answer instead. For global IPv6 to work, the router or a phone hotspot has to give this computer a '
+            'global IPv6 address on that network.' % (net.get('adapter') if net else 'unknown adapter'))
+        if DT_ADVERTISE:        # a pinned data address still applies for a helper or relay in front of this device
+            env['DT_ADVERTISE'] = DT_ADVERTISE
+            log('Send-back data address pinned to %s (SAVEGARAGE_DT_ADVERTISE).' % DT_ADVERTISE)
     elif DT_ADVERTISE:          # a pinned data address (SAVEGARAGE_DT_ADVERTISE): a helper or relay in front of this device
         env['DT_ADVERTISE'] = DT_ADVERTISE
         log('Send-back data address pinned to %s (SAVEGARAGE_DT_ADVERTISE).' % DT_ADVERTISE)
@@ -9020,6 +9081,10 @@ def public_state(polling=False):
             except (OSError, ValueError):
                 sl['noteKey'] = None
             sl['note'] = notes.get(sl['noteKey'])
+            # #517: the draftKey the page's unsaved edits belong to, scoped to this very download or opened file, so a
+            # stale or another user's draft never comes back (scoped_draft_key); draftBase stays on this computer only
+            sl['draftKey'] = scoped_draft_key(sl)
+            sl.pop('draftBase', None)
             if sl['file'] in stale:
                 sl['decryptStale'] = True       # no progress for a long time: the page offers Try again (GitHub #279)
             for it in sl['items']:
@@ -11353,13 +11418,23 @@ class H(BaseHTTPRequestHandler):
                 if not slot:
                     raise Fail('bad_slot')
                 b = slot_bytes(slot)
+                # 1.64.0 (noshow-164, GitHub #297): the save's platform, set here from the session (not the client), so
+                # the preview refuses a noshow='xbox' piece on Xbox and lets it through the experimental switch on PS5,
+                # exactly as the real write (patch_edits) does.
+                raw = body.get('edit') or {}
+                xbox = not is_ps5_session()
+                # 1.64.0 (slotclash-164): the client's top-level 'allowSlotClash' must ride through to the preview too,
+                # exactly as the real write (patch_edits) carries it, or oeGate's pre-save check keeps refusing a
+                # slot-clash outfit the write would allow. Passed through unchanged so _norm validates it (bad_request).
+                clash = {'allowSlotClash': raw['allowSlotClash']} if 'allowSlotClash' in raw else {}
+                edit = {**{w: v for w, v in raw.items() if w in outfiteditor.WHO}, 'xbox': xbox, **clash}
                 try:
-                    pieces = outfiteditor.check_pieces(b, body.get('edit'))
+                    pieces = outfiteditor.check_pieces(b, edit)
                 except _fl.FeatureError:
                     pieces = None
                 try:
-                    problems = outfiteditor.check(b, body.get('edit'))
-                    _, plog = outfiteditor.apply(b, {w: {**v, 'acknowledgeUnverified': True} for w, v in (body.get('edit') or {}).items()})
+                    problems = outfiteditor.check(b, edit)
+                    _, plog = outfiteditor.apply(b, {**{w: {**v, 'acknowledgeUnverified': True} for w, v in raw.items() if w in outfiteditor.WHO}, 'xbox': xbox, **clash})
                     return self._send(200, {'problems': problems, 'preview': plog, 'pieces': pieces})
                 except _fl.FeatureError as e:
                     return self._send(200, {'refused': str(e), 'detail': getattr(e, 'detail', None), 'field': getattr(e, 'field', None),
